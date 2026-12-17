@@ -27,7 +27,7 @@ URL = "https://api.stocktwits.com/api/2/streams/symbol/{sym}.json"
 # Promotions (signal sellers, chat-room ads) and ticker-only posts carry no information.
 import re
 SPAM = re.compile(r"discord|telegram|join (us|my|our|now)|subscribe|notif|nofitcat|link in bio|free trial|dm me|"
-                  r"sign ?up|whatsapp|win rate|weeks? profitable|weeks in profit|alerts? service|#pivotgroup", re.I)
+                  r"sign ?up|whatsapp|win rate|weeks? profitable|weeks in profit|alerts? service|#pivotgroup|our (plays|picks|alerts|trades|wires?|signals|calls)|premarket .{0,10}wires?|enjoying our", re.I)
 
 
 def is_noise(body: str) -> bool:
