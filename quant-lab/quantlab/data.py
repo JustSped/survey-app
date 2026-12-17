@@ -39,6 +39,9 @@ def _fetch_yahoo(symbol: str, interval: str = "1h", rng: str = "730d") -> pd.Dat
         index=pd.to_datetime(res["timestamp"], unit="s", utc=True),
     )
     df = df.dropna(subset=["open", "high", "low", "close"])
+    # Yahoo appends a live snapshot stamped at the current minute (e.g. 08:19:18);
+    # only keep real hourly bars that start on the hour.
+    df = df[(df.index.minute == 0) & (df.index.second == 0)]
     df.index = df.index.tz_convert(ET)
     df.index.name = "time"
     return df
@@ -54,8 +57,17 @@ def load(key: str, symbol: str, refresh: bool = True, rng: str = "730d") -> pd.D
         cached.index = pd.to_datetime(cached.index, utc=True).tz_convert(ET)
     if refresh:
         fresh = _fetch_yahoo(symbol, "1h", rng)
-        df = fresh if cached is None else pd.concat([cached, fresh])
-        df = df[~df.index.duplicated(keep="last")].sort_index()
+        if cached is None:
+            df = fresh
+        else:
+            # History is immutable: Yahoo serves slightly different versions of
+            # the same past bars on different requests (1-tick differences, a
+            # few missing bars), so the first copy we saw wins. Only the last
+            # few hours (bars that may still have been forming) are replaced.
+            settled = cached[cached.index < cached.index.max() - pd.Timedelta(hours=3)]
+            df = pd.concat([settled, fresh])
+            df = df[~df.index.duplicated(keep="first")]
+        df = df.sort_index()
         df.to_csv(path)
     else:
         if cached is None:

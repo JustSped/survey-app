@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PAPER_DIR = ROOT / "paper"
 STATE = PAPER_DIR / "state.json"
 LOG = PAPER_DIR / "equity_log.csv"
+LEDGER = PAPER_DIR / "trades.csv"
 
 
 def init(risk: float, go_live: pd.Timestamp | None = None) -> dict:
@@ -28,8 +29,9 @@ def init(risk: float, go_live: pd.Timestamp | None = None) -> dict:
     go_live = (go_live or pd.Timestamp.now(tz=ET)).floor("h")
     state = {"go_live": go_live.isoformat(), "risk": risk, "created": pd.Timestamp.now(tz=ET).isoformat()}
     STATE.write_text(json.dumps(state, indent=1))
-    if LOG.exists():
-        LOG.unlink()
+    for f in (LOG, LEDGER):
+        if f.exists():
+            f.unlink()
     return state
 
 
@@ -40,7 +42,26 @@ def load_state() -> dict | None:
 def evaluate(sleeves, frames, state: dict, now: pd.Timestamp | None = None) -> dict:
     now = now or pd.Timestamp.now(tz=ET)
     go = pd.Timestamp(state["go_live"])
-    trades, open_ = run_all(sleeves, frames, state["risk"], entries_from=go)
+    computed, open_ = run_all(sleeves, frames, state["risk"], entries_from=go)
+
+    # Append-only ledger: once a trade is booked it is never recomputed, even
+    # if a later download fills in a bar Yahoo had dropped (it does drop some).
+    ledger = pd.read_csv(LEDGER) if LEDGER.exists() else pd.DataFrame(columns=computed.columns)
+    for c in ("entry_time", "exit_time"):
+        if len(ledger):
+            ledger[c] = pd.to_datetime(ledger[c], utc=True).dt.tz_convert(ET)
+    if len(computed):
+        cutoff = ledger["exit_time"].max() if len(ledger) else None
+        new = computed if cutoff is None else computed[computed["exit_time"] > cutoff]
+        if len(new):
+            ledger = pd.concat([ledger, new], ignore_index=True) if len(ledger) else new.copy()
+            PAPER_DIR.mkdir(exist_ok=True)
+            ledger.to_csv(LEDGER, index=False)
+    trades = ledger.reset_index(drop=True)
+    if len(trades):
+        trades["pnl"] = trades["pnl"].astype(float)
+        trades["r"] = trades["r"].astype(float)
+        trades["costs"] = trades["costs"].astype(float)
     unreal = sum(p["pnl"] for p in open_)
     realized = float(trades["pnl"].sum()) if len(trades) else 0.0
     last_bar = max(df.index[-1] for df in frames.values())
