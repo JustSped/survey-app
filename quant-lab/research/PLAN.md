@@ -50,3 +50,25 @@ edge, so the next question is which **signal families** have a durable edge.
 * C5 volatility filter is re-tested here: it passes only if it improves Sharpe in ≥ 3 of 4 blocks.
 * v2 = only the hourly sleeves whose family passes on BOTH markets' long history, or on the
   matching market (QQQ→NQ sleeve, GLD→GC sleeve). Same $300 risk per trade.
+
+## Addendum 2: $50 cash account (written 2026-12-17, before any of these tests ran)
+The user wants a **$50** account. Micro futures can't be traded at that size (one MNQ stop is
+$300–900 of risk), so this is a **cash account in fractional ETF shares: no leverage, no
+shorting**, so the most it can ever lose is the $50 itself.
+
+* Instrument: QQQ (only market whose families passed Addendum 1). GLD is run as a check only.
+* Data: Yahoo daily bars 2005-01 → 2026-12 (same file as Addendum 1).
+* Candidates (rules fixed, from the Addendum 1 families that passed; long-only versions):
+  * **O** overnight: buy at the close when close > SMA200 and it's Mon–Thu, sell at next open.
+  * **R** RSI(2): buy at the close when close > SMA200 and RSI(2) < 10, sell at the close when RSI(2) > 70.
+  * **O+R**: R when it signals (held close-to-close), otherwise O. Never more than 100% invested.
+  * Benchmarks: buy-and-hold QQQ; cash.
+* Costs per side: **1 bp** (base: spread + SEC fee) and **2 bp** (stress: fractional shares can't
+  use closing-auction orders, so the fill is a market order a minute before the close). No commission.
+* Metrics on $50: final value, CAGR, max drawdown %, worst calendar year %, losing years,
+  time invested %, trades per year.
+* **Selection rule (fixed):** pick by the 2005–2019 period only. Among candidates that make money
+  there at the 2 bp stress cost, take the one with the smallest max drawdown. 2020–2026 is reported
+  as a check; it was already seen in aggregate in Addendum 1, so it is not a clean holdout.
+* The chosen rules are frozen and paper-traded forward from the next close, starting at $50.
+  The forward paper record decides whether this is ever worth real money.
