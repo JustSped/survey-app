@@ -5,7 +5,10 @@
   "end": "2026-12-17T07:00:00-05:00",
   "split": "2026-01-06T15:48:00-05:00",
   "risk": 300.0,
-  "generated": "2026-12-17T08:46:13.288021-05:00",
+  "generated": "2026-12-17T08:52:27.950947-05:00",
+  "system": "v1",
+  "title": "automated NQ + gold, 8 models",
+  "desc": "All 8 sleeves, parameters fixed in advance (the original system).",
   "bars": {
    "NQ": 13731,
    "GC": 13762
@@ -26094,7 +26097,7 @@
  "open": [],
  "paper": {
   "go_live": "2026-12-17T08:00:00-05:00",
-  "updated": "2026-12-17T08:46:12.982285-05:00",
+  "updated": "2026-12-17T08:52:27.553866-05:00",
   "last_bar": "2026-12-17T07:00:00-05:00",
   "realized": 0.0,
   "unrealized": 0,
@@ -26115,7 +26118,8 @@
   "prices": {
    "NQ": 27008.75,
    "GC": 3708.199951
-  }
+  },
+  "system": "v1"
  },
  "placebo": {
   "runs": 100,

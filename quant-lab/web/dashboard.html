@@ -160,8 +160,9 @@ function render(){
   const app=$('#app'); const M=D.meta;
   const synthetic = /SYNTHETIC/.test(M.source);
   app.innerHTML = `
-  <header><h1>QUANT·LAB</h1><span class="sub">| automated NQ + gold, 8 models</span><span class="badge">BACKTEST · AFTER COSTS${D.paper?' · PAPER LIVE':''}</span></header>
+  <header><h1>QUANT·LAB</h1><span class="sub">| ${M.system?M.system+' · ':''}${M.title||'automated NQ + gold'}</span><span class="badge">BACKTEST · AFTER COSTS${D.paper?' · PAPER LIVE':''}</span></header>
   <div class="meta">${M.source} · ${M.start.slice(0,10)} → ${M.end.slice(0,10)} · $${M.risk} risk per trade · generated ${M.generated.slice(0,16).replace('T',' ')} ET</div>
+  ${M.desc?`<div class="meta" style="color:var(--text-primary)">${M.desc}</div>`:''}
   ${synthetic?'<div class="warn"><b>Synthetic data.</b> This page was produced from a random walk to test the pipeline. Any profit or loss here is noise, not the strategy.</div>':''}
   <div class="tabs" role="group" aria-label="Period">
     <button data-p="all" aria-pressed="true">Full period</button>

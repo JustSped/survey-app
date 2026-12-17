@@ -18,16 +18,28 @@ from .data import ET
 from .engine import run_all
 
 ROOT = Path(__file__).resolve().parent.parent
-PAPER_DIR = ROOT / "paper"
-STATE = PAPER_DIR / "state.json"
-LOG = PAPER_DIR / "equity_log.csv"
-LEDGER = PAPER_DIR / "trades.csv"
+PAPER_ROOT = ROOT / "paper"
 
 
-def init(risk: float, go_live: pd.Timestamp | None = None) -> dict:
-    PAPER_DIR.mkdir(exist_ok=True)
+def account(system: str = "v1"):
+    """Paths for one paper account. v1 lives in paper/ (it went live first)."""
+    d = PAPER_ROOT if system == "v1" else PAPER_ROOT / system
+    return d, d / "state.json", d / "equity_log.csv", d / "trades.csv"
+
+
+PAPER_DIR, STATE, LOG, LEDGER = account("v1")
+
+
+def use(system: str) -> None:
+    global PAPER_DIR, STATE, LOG, LEDGER
+    PAPER_DIR, STATE, LOG, LEDGER = account(system)
+
+
+def init(risk: float, go_live: pd.Timestamp | None = None, system: str = "v1") -> dict:
+    PAPER_DIR.mkdir(parents=True, exist_ok=True)
     go_live = (go_live or pd.Timestamp.now(tz=ET)).floor("h")
-    state = {"go_live": go_live.isoformat(), "risk": risk, "created": pd.Timestamp.now(tz=ET).isoformat()}
+    state = {"go_live": go_live.isoformat(), "risk": risk, "system": system,
+             "created": pd.Timestamp.now(tz=ET).isoformat()}
     STATE.write_text(json.dumps(state, indent=1))
     for f in (LOG, LEDGER):
         if f.exists():
@@ -55,7 +67,7 @@ def evaluate(sleeves, frames, state: dict, now: pd.Timestamp | None = None) -> d
         new = computed if cutoff is None else computed[computed["exit_time"] > cutoff]
         if len(new):
             ledger = pd.concat([ledger, new], ignore_index=True) if len(ledger) else new.copy()
-            PAPER_DIR.mkdir(exist_ok=True)
+            PAPER_DIR.mkdir(parents=True, exist_ok=True)
             ledger.to_csv(LEDGER, index=False)
     trades = ledger.reset_index(drop=True)
     if len(trades):
@@ -69,7 +81,7 @@ def evaluate(sleeves, frames, state: dict, now: pd.Timestamp | None = None) -> d
     summ = stats.summary(trades, daily) if len(trades) else {"n": 0}
 
     # append a mark-to-market snapshot once per completed bar
-    PAPER_DIR.mkdir(exist_ok=True)
+    PAPER_DIR.mkdir(parents=True, exist_ok=True)
     row = {"time": last_bar.isoformat(), "realized": round(realized, 2), "unrealized": round(unreal, 2),
            "equity": round(realized + unreal, 2), "open": len(open_), "closed": int(len(trades))}
     log = pd.read_csv(LOG) if LOG.exists() else pd.DataFrame(columns=list(row))

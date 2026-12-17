@@ -41,7 +41,8 @@ def _fetch_yahoo(symbol: str, interval: str = "1h", rng: str = "730d") -> pd.Dat
     df = df.dropna(subset=["open", "high", "low", "close"])
     # Yahoo appends a live snapshot stamped at the current minute (e.g. 08:19:18);
     # only keep real hourly bars that start on the hour.
-    df = df[(df.index.minute == 0) & (df.index.second == 0)]
+    if interval == "1h":
+        df = df[(df.index.minute == 0) & (df.index.second == 0)]
     df.index = df.index.tz_convert(ET)
     df.index.name = "time"
     return df

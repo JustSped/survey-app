@@ -131,11 +131,22 @@ def overnight(df: pd.DataFrame, inst: Instrument, mid: str) -> Sleeve:
 MODELS = [orb, rsi2, donchian, overnight]
 
 
-def build_sleeves(frames: dict[str, pd.DataFrame], insts: dict[str, Instrument]) -> list[Sleeve]:
-    """M1-M4 = NQ, M5-M8 = GC."""
+SYSTEMS = {
+    "v1": {"models": None, "title": "automated NQ + gold, 8 models",
+           "desc": "All 8 sleeves, parameters fixed in advance (the original system)."},
+    "v2": {"models": ["M2", "M4"], "title": "NQ RSI(2) pullback + overnight drift",
+           "desc": "Only the sleeves whose model family passed the pre-registered 20-year test "
+                   "(research/PLAN.md, Addendum 1): QQQ overnight drift t=3.3, QQQ RSI(2) t=2.9, "
+                   "both positive in all four 5-year blocks since 2005."},
+}
+
+
+def build_sleeves(frames: dict[str, pd.DataFrame], insts: dict[str, Instrument], system: str = "v1") -> list[Sleeve]:
+    """M1-M4 = NQ, M5-M8 = GC. `system` selects a named subset (see SYSTEMS)."""
     out, k = [], 1
     for key in ("NQ", "GC"):
         for model in MODELS:
             out.append(model(frames[key], insts[key], f"M{k}"))
             k += 1
-    return out
+    keep = SYSTEMS[system]["models"]
+    return out if keep is None else [s for s in out if s.model_id in keep]
