@@ -138,6 +138,10 @@ SYSTEMS = {
            "desc": "Only the sleeves whose model family passed the pre-registered 20-year test "
                    "(research/PLAN.md, Addendum 1): QQQ overnight drift t=3.3, QQQ RSI(2) t=2.9, "
                    "both positive in all four 5-year blocks since 2005."},
+    "v2x": {"models": ["M2", "M4"], "title": "v2 rules at $900 risk (takes ~all signals)",
+            "desc": "Same rules as v2. At $300 risk, 67-96% of v2 signals in 2026 were skipped because one MNQ "
+                    "with a 2-ATR stop exceeds $300. This paper account uses $900 risk so nearly every signal "
+                    "trades, which measures the strategy rather than the sizing constraint. Compare in R units."},
 }
 
 

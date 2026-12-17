@@ -3,6 +3,8 @@
 Protocol: `research/PLAN.md` (committed before each test ran). R = $300.
 Hourly sample: Aug 2024 – Dec 2026. Long-history sample: daily QQQ / GLD 2005 – 2026.
 
+> Numbers corrected on 2026-12-17: an earlier version dropped trades that closed on Sunday evenings from the daily series. Conclusions unchanged.
+
 ## 1. Where v1 loses
 * **Costs vs stop size:** gold ORB (M5) uses tight stops, so it sizes up to ~3.4 contracts and pays 0.05 R/trade in costs on a negative gross edge.
 * **Clustering:** 20 days of −3 R or worse. Several sleeves lose on the same day.
@@ -11,12 +13,12 @@ Hourly sample: Aug 2024 – Dec 2026. Long-history sample: daily QQQ / GLD 2005 
 ## 2. Portfolio overlays (`research/run_research.py`, `research/results.json`)
 | | max DD (R) | worst month (R) | P(losing year) | passes? |
 |---|---|---|---|---|
-| v1 | −57.9 | −13.3 | 67% | baseline |
-| C1 cost cap 4% | −47.8 | −13.7 | 63% | no (worse in 2nd half) |
-| C2 model momentum | −44.3 | −12.0 | 86% | no (picks models just before they fade) |
-| C3 daily loss −2R | −57.3 | −13.4 | 70% | no |
+| v1 | −57.9 | −12.6 | 65% | baseline |
+| C1 cost cap 4% | −47.8 | −13.7 | 60% | no (worse in 2nd half) |
+| C2 model momentum | −45.5 | −12.0 | 82% | no (picks models just before they fade) |
+| C3 daily loss −2R | −58.3 | −12.6 | 68% | no |
 | C4 DD throttle | −34.8 | −7.9 | 68% | no (smaller losses, same odds of losing) |
-| C5 vol filter | −54.9 | −13.3 | 68% | no |
+| C5 vol filter | −54.9 | −12.5 | 66% | no |
 
 **Lesson:** overlays change the *size* of losses, not their *likelihood*. When the
 signals have no edge, the chance of a losing year stays high whatever the overlay.
@@ -36,11 +38,11 @@ Gold overnight drift (M8) was the best sleeve in the 2-year hourly sample
 | hourly sample | v1 | v2 |
 |---|---|---|
 | trades | 1,547 | 250 |
-| net | −29.5 R (−$8.8k) | +2.0 R (+$0.6k) |
-| max drawdown | −57.9 R | **−8.2 R** |
-| worst month | −13.3 R | **−4.3 R** |
-| daily CVaR 95% | −2.6 R | **−1.1 R** |
-| P(losing year), bootstrap | 67% | **46%** |
+| net | −25.9 R (−$7.8k) | +3.4 R (+$1.0k) |
+| max drawdown | −57.9 R (−$17.4k) | **−8.9 R (−$2.7k)** |
+| worst month | −12.6 R | **−4.3 R** |
+| daily CVaR 95% | −2.5 R | **−1.0 R** |
+| P(losing year), bootstrap | 65% | **43%** |
 
 v2 cuts the size of possible losses by ~85% and makes a losing year less likely.
 It is **not** proven profitable: about break-even over 2.4 years, with a losing
@@ -48,10 +50,30 @@ second half on just 49 trades. The hourly numbers above were seen before v2 was
 chosen, so they are not out-of-sample. The 20-year test is the evidence for v2;
 the paper account is the test.
 
+## 4b. A hidden sizing filter (found while checking v2)
+At $300 risk, a trade is skipped when one MNQ with a 2-ATR stop costs more than $300.
+As NQ rose to ~27,000, that happened to **67-96% of v2's signals each quarter in 2026**.
+The backtest was quietly trading only calm markets, which probably also explains the
+"low volatility is better" pattern in section 1.
+
+| v2 rules at | trades | net R | max DD | P(losing year) | 2nd-half net R |
+|---|---|---|---|---|---|
+| $300 | 250 | +3.4 | −8.9 R (−$2.7k) | 43% | −7.5 (49 trades) |
+| $450 | 404 | +17.6 | −11.6 R (−$5.2k) | 28% | −4.0 |
+| $600 | 476 | +5.9 | −15.1 R (−$9.1k) | 42% | −13.4 |
+| $900 | 493 | +14.6 | −13.6 R (−$12.2k) | 32% | −9.5 |
+
+There's no consistent pattern across budgets, and the second half lost money at every
+size. Picking the "best" budget here would be data-mining.
+
 ## 5. What is being tested now
 Two paper accounts, same engine, append-only ledgers:
 * `paper/`: v1, live since 2026-12-17 08:00 ET
-* `paper/v2/`: v2, live since 2026-12-17 09:00 ET
+* `paper/v2/`: v2 at $300, live since 2026-12-17 08:00 ET (created 08:52; its first tradable bar closes at 09:00)
+* `paper/v2x/`: v2 rules at $900 risk so nearly every signal trades (compare in R)
+
+Paper money only. Each account's ledger is append-only and replays from bars,
+so running `python quant.py paper step` once a day catches every bar since the last run.
 
 ## Ideas *not* yet tested (would each need a new pre-registered entry)
 * Trade the daily-horizon versions that passed (they need wider stops than $300 risk allows on MNQ: ~1 daily ATR ≈ $800 per micro contract).

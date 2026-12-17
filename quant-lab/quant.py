@@ -118,21 +118,23 @@ def main():
     p.add_argument("action", choices=["init", "step", "loop"])
     p.add_argument("--system", choices=list(SYSTEMS), default="v1", help="for init")
     p.add_argument("--every", type=int, default=300)
-    p.add_argument("--risk", type=float, default=300.0)
+    p.add_argument("--risk", type=float, default=None, help="default $300 ($900 for v2x)")
     p.add_argument("--no-refresh", action="store_true")
     a = ap.parse_args()
 
     if a.cmd == "backtest":
         frames, source = load_frames(a.synthetic, not a.no_refresh)
         for sysname in ([a.system] if a.system else (["v1"] if a.synthetic else list(SYSTEMS))):
-            block = None
+            block, st = None, None
             if not a.synthetic:
                 paper.use(sysname)
                 st = paper.load_state()
                 if st:
                     block = paper.evaluate(build_sleeves(frames, INSTRUMENTS, sysname), frames, st)
-            build(frames, source, a.risk, block, out_path(sysname, a.synthetic), sysname)
+            risk = (st or {}).get("risk", 900.0 if sysname == "v2x" else a.risk) if not a.synthetic else a.risk
+            build(frames, source, risk, block, out_path(sysname, a.synthetic), sysname)
     elif a.action == "init":
+        a.risk = a.risk or (900.0 if a.system == "v2x" else 300.0)
         paper.use(a.system)
         if paper.load_state():
             raise SystemExit(f"paper account {a.system} already exists; delete {paper.STATE} to restart it")
@@ -140,11 +142,11 @@ def main():
         print(f"paper account {a.system} live from {st['go_live']} with ${a.risk:.0f} risk per trade")
         paper_step(a.risk, systems=[a.system])
     elif a.action == "step":
-        paper_step(a.risk, not a.no_refresh)
+        paper_step(a.risk or 300.0, not a.no_refresh)
     else:
         while True:
             try:
-                paper_step(a.risk)
+                paper_step(a.risk or 300.0)
             except Exception as e:  # keep the loop alive through network blips
                 print("step failed:", e)
             time.sleep(a.every)

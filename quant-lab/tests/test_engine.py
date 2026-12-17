@@ -113,6 +113,14 @@ def test_overlay_identity_and_causality():
     assert 0 < len(full) < len(t)
 
 
+def test_daily_pnl_keeps_sunday_evening_exits():
+    idx = pd.to_datetime(["2025-01-03 10:00", "2025-01-05 19:00", "2025-01-06 17:30"]).tz_localize(data.ET)  # Fri, Sun eve, Mon
+    tr = pd.DataFrame({"exit_time": idx, "pnl": [10.0, -5.0, 7.0]})
+    d = stats.daily_pnl(tr)
+    assert abs(d.sum() - 12.0) < 1e-9
+    assert d[pd.Timestamp("2025-01-06")] == 2.0   # Sun 19:00 and Mon 17:30 are both Monday's session
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

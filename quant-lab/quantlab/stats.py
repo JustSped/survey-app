@@ -7,11 +7,22 @@ import numpy as np
 import pandas as pd
 
 
-def daily_pnl(trades: pd.DataFrame, start=None, end=None) -> pd.Series:
-    """P&L booked per business day (exit date, ET); zero on days with no exits."""
+def session_date(ts: pd.Series) -> pd.Series:
+    """Futures trading day of an ET timestamp: the session opening at 18:00 ET
+    belongs to the next day (so Sunday-evening fills count on Monday)."""
+    d = (ts.dt.tz_localize(None) + pd.Timedelta(hours=6)).dt.normalize()
+    wd = d.dt.dayofweek
+    return d + pd.to_timedelta(((7 - wd) % 7).where(wd >= 5, 0), unit="D")
+
+
+def daily_pnl(trades: pd.DataFrame, start=None, end=None, col: str = "pnl") -> pd.Series:
+    """P&L booked per trading day (exit session, ET); zero on days with no exits."""
     if trades.empty:
-        return pd.Series(dtype=float)
-    d = trades.groupby(trades["exit_time"].dt.tz_localize(None).dt.normalize())["pnl"].sum()
+        if start is None or end is None:
+            return pd.Series(dtype=float)
+        days = pd.bdate_range(pd.Timestamp(start).tz_localize(None).normalize(), pd.Timestamp(end).tz_localize(None).normalize())
+        return pd.Series(0.0, index=days)
+    d = trades.groupby(session_date(trades["exit_time"]))[col].sum()
     start = pd.Timestamp(start).tz_localize(None).normalize() if start is not None else d.index.min()
     end = pd.Timestamp(end).tz_localize(None).normalize() if end is not None else d.index.max()
     days = pd.bdate_range(start, end)

@@ -125,7 +125,8 @@ def apply(trades: pd.DataFrame, cfg: OverlayConfig, frames=None, start=None) -> 
 def metrics(taken: pd.DataFrame, start, end, R: float = 300.0, n_boot: int = 5000, seed: int = 7) -> dict:
     days = pd.bdate_range(pd.Timestamp(start).tz_localize(None).normalize(), pd.Timestamp(end).tz_localize(None).normalize())
     if len(taken):
-        d = taken.groupby(taken["exit_time"].dt.tz_localize(None).dt.normalize())["pnl_adj"].sum() / R
+        from .stats import session_date
+        d = taken.groupby(session_date(taken["exit_time"]))["pnl_adj"].sum() / R
         d = d.reindex(days, fill_value=0.0)
     else:
         d = pd.Series(0.0, index=days)

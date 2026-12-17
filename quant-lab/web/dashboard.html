@@ -190,7 +190,7 @@ function renderPeriod(key){
   host.innerHTML=`
   <h2>Equity <small>${s.n} trades · ${fmtN(s.trades_per_week,1)}/wk · ${P.start} → ${P.end}</small></h2>
   <div class="card"><div class="hero"><span class="big ${cls(s.net)}">${fmt$(s.net)}</span><span class="muted">${s.green_months}/${s.months} green months · win ${fmtP(s.win_rate)} · Sharpe ${fmtN(s.sharpe)}</span></div>
-  <div class="legend"><span><i style="background:var(--series-1)"></i>NQ + gold</span><span><i style="background:var(--series-2)"></i>Nasdaq (MNQ)</span><span><i style="background:var(--series-3)"></i>Gold (MGC)</span></div>
+  <div class="legend" id="eqleg"></div>
   <div id="eq"></div></div>
   <div class="grid2" style="margin-top:14px">
     <div><h2>Daily P&L <small>${fmtP(s.green_days)} of trading days green</small></h2><div class="card" id="dh"></div></div>
@@ -201,10 +201,11 @@ function renderPeriod(key){
   <div class="months">${P.monthly.map(m=>`<div class="month ${m.pnl>=0?'up':'dn'}"><div class="m">${m.m}</div><div class="v ${cls(m.pnl)}">${fmt$(m.pnl)}</div></div>`).join('')}</div>
   <h2>By year</h2><div class="card" id="yr"></div>`;
   const xl=i=>P.dates[i];
-  lineChart($('#eq'),{x:P.dates,xlab:xl,area:true,series:[
-    {name:'NQ + gold',y:P.equity,color:'var(--series-1)',label:kfmt(P.equity.at(-1)),area:true,width:2.5},
-    {name:'Nasdaq',y:P.by_inst.MNQ,color:'var(--series-2)',label:kfmt(P.by_inst.MNQ.at(-1))},
-    {name:'Gold',y:P.by_inst.MGC,color:'var(--series-3)',label:kfmt(P.by_inst.MGC.at(-1))}]});
+  const insts=[['MNQ','Nasdaq','var(--series-2)'],['MGC','Gold','var(--series-3)']].filter(([k])=>(P.by_inst[k]||[]).some(v=>v!==0));
+  const eqSeries=[{name:insts.length===1?insts[0][1]+' only':'NQ + gold',y:P.equity,color:'var(--series-1)',label:kfmt(P.equity.at(-1)),area:true,width:2.5}];
+  if(insts.length>1) insts.forEach(([k,n,c])=>eqSeries.push({name:n,y:P.by_inst[k],color:c,label:kfmt(P.by_inst[k].at(-1))}));
+  lineChart($('#eq'),{x:P.dates,xlab:xl,area:true,series:eqSeries});
+  $('#eqleg').innerHTML=eqSeries.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join('');
   // daily histogram for this period
   const nz=P.daily.filter(v=>v!==0); const lo=Math.min(...nz), hi=Math.max(...nz), nb=22, bw=(hi-lo)/nb||1;
   const counts=Array(nb).fill(0); nz.forEach(v=>counts[Math.min(nb-1,Math.floor((v-lo)/bw))]++);
