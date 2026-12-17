@@ -34,3 +34,19 @@ v1: 8 sleeves (`quantlab/strategies.py`), $300 risk per trade, costs as in
   the volatility filter. A pattern that only exists in 2024–26 is not adopted.
 * Whatever passes becomes **v2**. v1 and v2 are then paper-traded side by side.
   The paper record, not this backtest, is the real test.
+
+## Addendum 1: long-history family test (written after the overlay results, before this test ran)
+Overlay results (`research/results.json`): no candidate met the acceptance rule. C4 cut
+max drawdown ~40% but not the chance of a losing year. Overlays can't fix a missing
+edge, so the next question is which **signal families** have a durable edge.
+
+* Data: Yahoo daily QQQ (Nasdaq-100) and GLD (gold), 2005-01 → 2026-12, never used before.
+* Families, daily versions of M2-M4 / M6-M8 (ORB needs intraday data and can't be tested here):
+  overnight drift (close→next open when close > SMA200, no Friday entries),
+  Donchian 50/20 long/short close-to-close, RSI(2) 10/90 with SMA200 trend, exit 70/30.
+* Costs: 2 bp per round trip for QQQ, 3 bp for GLD, charged on every entry/exit.
+* **Pass rule (fixed):** net mean return per trade > 0 with t > 2.0 over the full span, AND
+  positive net P&L in at least 3 of the 4 blocks 2005-10, 2011-15, 2016-20, 2021-26.
+* C5 volatility filter is re-tested here: it passes only if it improves Sharpe in ≥ 3 of 4 blocks.
+* v2 = only the hourly sleeves whose family passes on BOTH markets' long history, or on the
+  matching market (QQQ→NQ sleeve, GLD→GC sleeve). Same $300 risk per trade.

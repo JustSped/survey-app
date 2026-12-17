@@ -94,6 +94,25 @@ def test_stats_basic():
     assert s["max_dd"] == -50
 
 
+def test_overlay_identity_and_causality():
+    from quantlab import overlay
+    frames = {"NQ": data.synthetic("NQ", days=300, seed=21, start_price=20000),
+              "GC": data.synthetic("GC", days=300, seed=22, start_price=2600, daily_vol=0.01)}
+    t, _ = run_all(build_sleeves(frames, INSTRUMENTS), frames)
+    base = overlay.apply(t, overlay.OverlayConfig())
+    assert len(base) == len(t) and abs(base["pnl_adj"].sum() - t["pnl"].sum()) < 1e-6
+    cfg = overlay.OverlayConfig(cost_cap=0.04, momentum=True, daily_loss_R=2, dd_throttle_R=10, vol_cap_pct=0.75)
+    full = overlay.apply(t, cfg, frames)
+    # causality: decisions on trades entered before the cut must not depend on later data
+    cut = frames["NQ"].index[len(frames["NQ"]) * 2 // 3]
+    short = {k: v[v.index <= cut] for k, v in frames.items()}
+    ts, _ = run_all(build_sleeves(short, INSTRUMENTS), short)
+    part = overlay.apply(ts, cfg, short)
+    early = lambda x: x[x["exit_time"] < cut - pd.Timedelta(days=1)][["model", "entry_time", "scale"]].reset_index(drop=True)
+    pd.testing.assert_frame_equal(early(full), early(part))
+    assert 0 < len(full) < len(t)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
