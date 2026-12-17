@@ -13,6 +13,7 @@ Posts are opinions, not facts, and never change a trading decision here
   python social_watch.py --once          # one poll + one pulse, then exit
 """
 import argparse
+import html
 import json
 import sys
 import time
@@ -23,6 +24,15 @@ from zoneinfo import ZoneInfo
 ET = ZoneInfo("America/New_York")
 MARKETS = {"NASDAQ": ("QQQ", "NQ_F"), "GOLD": ("GLD", "GC_F")}
 URL = "https://api.stocktwits.com/api/2/streams/symbol/{sym}.json"
+# Promotions (signal sellers, chat-room ads) and ticker-only posts carry no information.
+import re
+SPAM = re.compile(r"discord|telegram|join (us|my|our|now)|subscribe|notif|nofitcat|link in bio|free trial|dm me|"
+                  r"sign ?up|whatsapp|win rate|weeks? profitable|weeks in profit|alerts? service|#pivotgroup", re.I)
+
+
+def is_noise(body: str) -> bool:
+    text = re.sub(r"\$[A-Za-z_.]+|https?://\S+|#\S+", "", body).strip()
+    return bool(SPAM.search(body)) or len(text) < 15
 
 
 def fetch(sym, since=None):
@@ -36,7 +46,7 @@ def parse(m):
     user = m.get("user") or {}
     sent = ((m.get("entities") or {}).get("sentiment") or {}) or {}
     t = datetime.strptime(m["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(ET)
-    body = " ".join(str(m.get("body", "")).split())
+    body = " ".join(html.unescape(str(m.get("body", ""))).split())
     return {"id": m["id"], "time": t, "user": user.get("username", "?"),
             "followers": int(user.get("followers") or 0), "sentiment": sent.get("basic"),
             "body": body[:220] + ("…" if len(body) > 220 else "")}
@@ -86,6 +96,8 @@ def main():
                         continue
                     seen.add(m["id"])
                     p = parse(m)
+                    if is_noise(p["body"]):
+                        continue
                     if first and not a.once:
                         continue   # don't replay the backlog on start
                     bucket[market].append(p)
