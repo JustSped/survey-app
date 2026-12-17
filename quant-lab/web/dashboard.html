@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quant-lab · NQ + gold</title>
+<style>
+.viz-root{
+  color-scheme:dark;
+  --bg:#0b0e13; --surface-1:#11151c; --surface-2:#171c25; --grid:#232a35; --axis:#3a4352;
+  --text-primary:#efefef; --text-secondary:#9c9c9c; --text-tertiary:#6f7682;
+  --accent:#e0a43a;
+  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+  --gain:#0aac23; --loss:#eb6263; --gain-bg:#0f2416; --loss-bg:#2a1416;
+  --seq-0:#11151c; --seq-1:#0f4a96; --seq-2:#2370cd; --seq-3:#519ced; --seq-4:#9dc8f7;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text-primary)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;border-bottom:2px solid var(--accent);padding-bottom:8px}
+header h1{margin:0;font-size:24px;color:var(--accent);letter-spacing:.06em}
+header .sub{color:var(--text-primary);font-size:16px}
+header .badge{margin-left:auto;color:var(--text-secondary);font-size:12px;letter-spacing:.08em}
+.meta{color:var(--text-secondary);font-size:12px;margin:6px 0 14px}
+.warn{background:#2a2112;border:1px solid #5a4417;color:#f1d79c;padding:10px 12px;border-radius:6px;margin:10px 0 16px;font-size:13px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.tabs button{background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--grid);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+.tabs button[aria-pressed=true]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+h2{font-size:13px;letter-spacing:.08em;color:var(--accent);margin:26px 0 8px;font-weight:600;text-transform:uppercase;display:flex;justify-content:space-between;gap:12px}
+h2 small{color:var(--text-secondary);text-transform:none;letter-spacing:0;font-weight:400}
+.card{background:var(--surface-1);border:1px solid var(--grid);border-radius:8px;padding:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.hero{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;margin:4px 0 6px}
+.hero .big{font-size:34px;font-weight:700}
+.pos{color:var(--gain)} .neg{color:var(--loss)} .muted{color:var(--text-secondary)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text-secondary);font-weight:500}
+.stats td:first-child,.stats td:nth-child(3){color:var(--accent);text-align:left}
+.stats{table-layout:fixed}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.month{border-radius:6px;padding:8px 10px;border:1px solid var(--grid)}
+.month .m{color:var(--text-secondary);font-size:12px}
+.month .v{font-size:16px;font-weight:600;margin-top:4px}
+.month.up{background:var(--gain-bg);border-color:#1d4a28}
+.month.dn{background:var(--loss-bg);border-color:#5a2427}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--text-secondary);font:11px ui-monospace,Menlo,monospace}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#tip{position:fixed;pointer-events:none;background:#000d;border:1px solid var(--axis);color:var(--text-primary);padding:6px 8px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .08s;z-index:9;white-space:nowrap}
+.scroll{overflow-x:auto;max-height:420px;overflow-y:auto}
+.est div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--grid)}
+.est div span:first-child{color:var(--text-secondary)}
+details summary{cursor:pointer;color:var(--text-secondary)}
+.pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;border:1px solid var(--axis);color:var(--text-secondary)}
+p.note{color:var(--text-secondary);font-size:12px;margin:6px 0 0}
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap" id="app"></div>
+<div id="tip" role="status"></div>
+<script>
+const D = /*__DATA__*/null;
+const $ = (s, r=document) => r.querySelector(s);
+const fmt$ = (v, d=0) => v==null ? '–' : (v<0?'-':'+') + '$' + Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fmtP = v => v==null ? '–' : (100*v).toFixed(1)+'%';
+const fmtN = (v,d=2) => v==null ? '–' : Number(v).toFixed(d);
+const px = v => v==null?'–':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls = v => v>0?'pos':(v<0?'neg':'');
+const tip = $('#tip');
+function showTip(e, html){ tip.innerHTML = html; tip.style.opacity = 1;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x+'px'; tip.style.top = (e.clientY + 14)+'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs={}, parent){ const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+function nice(lo, hi, n=5){ if (lo===hi){lo-=1;hi+=1} const span=hi-lo, step0=span/n, mag=10**Math.floor(Math.log10(step0)); const step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>span/s<=n)||10*mag; const a=Math.floor(lo/step)*step, b=Math.ceil(hi/step)*step; const t=[]; for(let v=a; v<=b+1e-9; v+=step) t.push(+v.toFixed(10)); return t; }
+const kfmt = v => Math.abs(v)>=1000 ? (v<0?'-':'')+'$'+(Math.abs(v)/1000).toFixed(Math.abs(v)>=10000?0:1)+'k' : (v<0?'-':'')+'$'+Math.abs(v).toFixed(0);
+
+/* ---------- line chart with crosshair ---------- */
+function lineChart(host, {x, series, w=1100, h=320, yfmt=kfmt, xlab=i=>x[i], area=false, zero=true, bands=null}){
+  const m={l:58,r:84,t:10,b:26}, W=w-m.l-m.r, H=h-m.t-m.b;
+  const svg = el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img'}); host.appendChild(svg);
+  const all = series.flatMap(s=>s.y).concat(bands?bands.flatMap(b=>b.lo.concat(b.hi)):[]).filter(v=>v!=null);
+  let lo=Math.min(...all), hi=Math.max(...all); if(zero){lo=Math.min(lo,0);hi=Math.max(hi,0)}
+  const ticks=nice(lo,hi); lo=ticks[0]; hi=ticks[ticks.length-1];
+  const n=x.length, X=i=>m.l+(n<=1?0:i*W/(n-1)), Y=v=>m.t+H-(v-lo)/(hi-lo)*H;
+  ticks.forEach(t=>{ el('line',{x1:m.l,x2:m.l+W,y1:Y(t),y2:Y(t),stroke:t===0?'var(--axis)':'var(--grid)','stroke-width':1},svg); const tx=el('text',{x:m.l-8,y:Y(t)+4,'text-anchor':'end'},svg); tx.textContent=yfmt(t); });
+  const nt=Math.max(2,Math.min(7,n,Math.floor(W/130))); for(let k=0;k<nt;k++){ const i=Math.round(k*(n-1)/Math.max(nt-1,1)); const tx=el('text',{x:X(i),y:h-6,'text-anchor':'middle'},svg); tx.textContent=xlab(i); }
+  (bands||[]).forEach(b=>{ let d=''; b.hi.forEach((v,i)=>d+=(i?'L':'M')+X(i)+','+Y(v)); for(let i=b.lo.length-1;i>=0;i--) d+='L'+X(i)+','+Y(b.lo[i]); el('path',{d:d+'Z',fill:b.color,opacity:.18},svg); });
+  series.forEach(s=>{
+    let d=''; s.y.forEach((v,i)=>{ if(v!=null) d+=(d?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1); });
+    if(area && s.area){ el('path',{d:d+`L${X(n-1)},${Y(Math.max(lo,0))}L${X(0)},${Y(Math.max(lo,0))}Z`,fill:s.color,opacity:.08},svg); }
+    el('path',{d,fill:'none',stroke:s.color,'stroke-width':s.width||2,'stroke-linejoin':'round',opacity:s.opacity??1},svg);
+    if(s.label){ const last=s.y[s.y.length-1]; const t=el('text',{x:X(n-1)+6,y:Y(last)+4},svg); t.textContent=s.label; t.style.fill='var(--text-primary)'; }
+  });
+  const cross=el('line',{y1:m.t,y2:m.t+H,stroke:'var(--text-tertiary)','stroke-dasharray':'3 3',opacity:0},svg);
+  const dots=series.filter(s=>!s.noTip).map(s=>el('circle',{r:4,fill:s.color,stroke:'var(--surface-1)','stroke-width':2,opacity:0},svg));
+  const hit=el('rect',{x:m.l,y:m.t,width:W,height:H,fill:'transparent'},svg);
+  hit.addEventListener('pointermove',e=>{ const r=svg.getBoundingClientRect(); const px=(e.clientX-r.left)*w/r.width; const i=Math.max(0,Math.min(n-1,Math.round((px-m.l)/W*(n-1))));
+    cross.setAttribute('x1',X(i)); cross.setAttribute('x2',X(i)); cross.setAttribute('opacity',1);
+    let html=`<b>${xlab(i)}</b>`; series.filter(s=>!s.noTip).forEach((s,k)=>{ const v=s.y[i]; dots[k].setAttribute('cx',X(i)); dots[k].setAttribute('cy',Y(v??0)); dots[k].setAttribute('opacity',v==null?0:1); html+=`<br><span style="color:${s.color}">■</span> ${s.name}: ${v==null?'–':fmt$(v)}`; });
+    showTip(e, html); });
+  hit.addEventListener('pointerleave',()=>{hideTip(); cross.setAttribute('opacity',0); dots.forEach(d=>d.setAttribute('opacity',0));});
+  return svg;
+}
+
+/* ---------- bar chart (signed) ---------- */
+function barChart(host,{labels,values,w=540,h=240,colorFn,tipFn,yfmt=kfmt,showVals=false,xEvery=1}){
+  const m={l:58,r:10,t:16,b:26}, W=w-m.l-m.r, H=h-m.t-m.b;
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`}); host.appendChild(svg);
+  let lo=Math.min(0,...values), hi=Math.max(0,...values); const ticks=nice(lo,hi,4); lo=ticks[0]; hi=ticks[ticks.length-1];
+  const Y=v=>m.t+H-(v-lo)/(hi-lo)*H, bw=W/values.length, gap=Math.min(2,bw*.15);
+  ticks.forEach(t=>{ el('line',{x1:m.l,x2:m.l+W,y1:Y(t),y2:Y(t),stroke:t===0?'var(--axis)':'var(--grid)'},svg); const tx=el('text',{x:m.l-8,y:Y(t)+4,'text-anchor':'end'},svg); tx.textContent=yfmt(t); });
+  values.forEach((v,i)=>{ const x=m.l+i*bw+gap/2, y0=Y(0), y1=Y(v), hh=Math.max(Math.abs(y1-y0),v?1:0);
+    const r=el('rect',{x,y:Math.min(y0,y1),width:Math.max(bw-gap,1),height:hh,rx:Math.min(4,(bw-gap)/2),fill:colorFn?colorFn(v,i):(v>=0?'var(--gain)':'var(--loss)')},svg);
+    const hr=el('rect',{x:m.l+i*bw,y:m.t,width:bw,height:H,fill:'transparent'},svg);
+    hr.addEventListener('pointermove',e=>showTip(e,tipFn?tipFn(i):`<b>${labels[i]}</b><br>${fmt$(v)}`)); hr.addEventListener('pointerleave',hideTip);
+    if(showVals){ const t=el('text',{x:x+(bw-gap)/2,y:(v>=0?y1-5:y1+12),'text-anchor':'middle'},svg); t.textContent=fmt$(v); t.style.fill='var(--text-primary)'; }
+    if(i%xEvery===0){ const t=el('text',{x:x+(bw-gap)/2,y:h-6,'text-anchor':'middle'},svg); t.textContent=labels[i]; }
+  });
+  return svg;
+}
+
+/* ---------- heatmap ---------- */
+function heatmap(host,{rows,cols,m:mat,w=520,h=420,color,tipFn,cellText,rowLab,colLab}){
+  const mg={l:46,r:8,t:8,b:30}, W=w-mg.l-mg.r, H=h-mg.t-mg.b, cw=W/cols.length, ch=H/rows.length;
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`}); host.appendChild(svg);
+  rows.forEach((r,i)=>{ cols.forEach((c,j)=>{ const v=mat[i][j]; const x=mg.l+j*cw, y=mg.t+i*ch;
+      const rc=el('rect',{x:x+.5,y:y+.5,width:Math.max(cw-1,.5),height:Math.max(ch-1,.5),fill:color(v),rx:cw>14?3:0},svg);
+      rc.addEventListener('pointermove',e=>showTip(e,tipFn(i,j,v))); rc.addEventListener('pointerleave',hideTip);
+      if(cellText){ const t=el('text',{x:x+cw/2,y:y+ch/2+4,'text-anchor':'middle'},svg); t.textContent=cellText(v,i,j); t.style.fill='var(--text-primary)'; t.style.pointerEvents='none'; }
+    });
+    if(rowLab && rowLab(i)!=null){ const t=el('text',{x:mg.l-6,y:mg.t+i*ch+ch/2+4,'text-anchor':'end'},svg); t.textContent=rowLab(i); }
+  });
+  cols.forEach((c,j)=>{ if(colLab && colLab(j)!=null){ const t=el('text',{x:mg.l+j*cw+cw/2,y:h-10,'text-anchor':'middle'},svg); t.textContent=colLab(j);} });
+  return svg;
+}
+function mix(a,b,t){ const pa=a.match(/\w\w/g).map(h=>parseInt(h,16)), pb=b.match(/\w\w/g).map(h=>parseInt(h,16)); return '#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function seq(t){ const stops=['11151c','0f4a96','2370cd','519ced','9dc8f7']; t=Math.max(0,Math.min(1,t)); const k=Math.min(3,Math.floor(t*4)); return mix(stops[k],stops[k+1],t*4-k); }
+function div(v){ v=Math.max(-1,Math.min(1,v)); return v>=0 ? mix('383838','338ced',v) : mix('383838','eb6263',-v); }
+
+/* ---------- page ---------- */
+function statsTable(s){
+  const rows=[
+    ['Net P&L', `<span class="${cls(s.net)}">${fmt$(s.net)}</span>`, 'Profit factor', fmtN(s.profit_factor)],
+    ['Avg trading day', `<span class="${cls(s.avg_day)}">${fmt$(s.avg_day)}</span>`, 'Max drawdown', `<span class="neg">${fmt$(s.max_dd)}</span>`],
+    ['Win rate', fmtP(s.win_rate), 'Green months', `${s.green_months} / ${s.months}`],
+    ['Trades / week', fmtN(s.trades_per_week,1), 'Sharpe (daily, ann.)', fmtN(s.sharpe)],
+    ['Trades', s.n, 'Costs paid', fmt$(-s.costs)],
+  ];
+  return `<table class="stats">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>`;
+}
+
+function render(){
+  const app=$('#app'); const M=D.meta;
+  const synthetic = /SYNTHETIC/.test(M.source);
+  app.innerHTML = `
+  <header><h1>QUANT·LAB</h1><span class="sub">| automated NQ + gold, 8 models</span><span class="badge">BACKTEST · AFTER COSTS${D.paper?' · PAPER LIVE':''}</span></header>
+  <div class="meta">${M.source} · ${M.start.slice(0,10)} → ${M.end.slice(0,10)} · $${M.risk} risk per trade · generated ${M.generated.slice(0,16).replace('T',' ')} ET</div>
+  ${synthetic?'<div class="warn"><b>Synthetic data.</b> This page was produced from a random walk to test the pipeline. Any profit or loss here is noise, not the strategy.</div>':''}
+  <div class="tabs" role="group" aria-label="Period">
+    <button data-p="all" aria-pressed="true">Full period</button>
+    <button data-p="dev" aria-pressed="false">First 60%</button>
+    <button data-p="holdout" aria-pressed="false">Last 40% (holdout)</button>
+  </div>
+  <div id="period"></div>
+  <h2>Models M1–M8 <small>full period · each sleeve sized to $${M.risk} risk</small></h2>
+  <div class="card scroll"><table><tr><th>Model</th><th>Contract</th><th>Trades</th><th>Win rate</th><th>Avg R</th><th>t-stat</th><th>PF</th><th>Net P&L</th></tr>
+  ${D.models.map(m=>`<tr><td title="${m.notes}">${m.id} · ${m.name}</td><td>${m.contract}</td><td>${m.n}</td><td>${fmtP(m.win_rate)}</td><td class="${cls(m.mu_r)}">${fmtN(m.mu_r,3)}</td><td>${fmtN(m.t)}</td><td>${fmtN(m.pf)}</td><td class="${cls(m.net)}">${fmt$(m.net)}</td></tr>`).join('')}</table>
+  <p class="note">Hover a model name for its rules. M1–M4 trade MNQ, M5–M8 trade MGC.</p></div>
+  <div id="mc"></div>
+  <div id="diag"></div>
+  <div id="reality"></div>
+  <div id="paper"></div>
+  <h2>Trade log <small>most recent ${D.trades.length}</small></h2>
+  <div class="card scroll" id="tlog"></div>`;
+  app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ app.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b)); renderPeriod(b.dataset.p); });
+  renderPeriod('all'); renderMC(); renderDiag(); renderReality(); renderPlacebo(); renderPaper(); renderLog();
+}
+
+function renderPeriod(key){
+  const P=D[key], host=$('#period'); const s=P.summary;
+  if(!s || !s.n){ host.innerHTML='<div class="card muted">No trades in this period.</div>'; return; }
+  host.innerHTML=`
+  <h2>Equity <small>${s.n} trades · ${fmtN(s.trades_per_week,1)}/wk · ${P.start} → ${P.end}</small></h2>
+  <div class="card"><div class="hero"><span class="big ${cls(s.net)}">${fmt$(s.net)}</span><span class="muted">${s.green_months}/${s.months} green months · win ${fmtP(s.win_rate)} · Sharpe ${fmtN(s.sharpe)}</span></div>
+  <div class="legend"><span><i style="background:var(--series-1)"></i>NQ + gold</span><span><i style="background:var(--series-2)"></i>Nasdaq (MNQ)</span><span><i style="background:var(--series-3)"></i>Gold (MGC)</span></div>
+  <div id="eq"></div></div>
+  <div class="grid2" style="margin-top:14px">
+    <div><h2>Daily P&L <small>${fmtP(s.green_days)} of trading days green</small></h2><div class="card" id="dh"></div></div>
+    <div><h2>Drawdown <small class="neg">${fmt$(s.max_dd)}</small></h2><div class="card" id="dd"></div></div>
+  </div>
+  <h2>Statistics</h2><div class="card">${statsTable(s)}</div>
+  <h2>Monthly P&L <small>${s.green_months} / ${s.months} green</small></h2>
+  <div class="months">${P.monthly.map(m=>`<div class="month ${m.pnl>=0?'up':'dn'}"><div class="m">${m.m}</div><div class="v ${cls(m.pnl)}">${fmt$(m.pnl)}</div></div>`).join('')}</div>
+  <h2>By year</h2><div class="card" id="yr"></div>`;
+  const xl=i=>P.dates[i];
+  lineChart($('#eq'),{x:P.dates,xlab:xl,area:true,series:[
+    {name:'NQ + gold',y:P.equity,color:'var(--series-1)',label:kfmt(P.equity.at(-1)),area:true,width:2.5},
+    {name:'Nasdaq',y:P.by_inst.MNQ,color:'var(--series-2)',label:kfmt(P.by_inst.MNQ.at(-1))},
+    {name:'Gold',y:P.by_inst.MGC,color:'var(--series-3)',label:kfmt(P.by_inst.MGC.at(-1))}]});
+  // daily histogram for this period
+  const nz=P.daily.filter(v=>v!==0); const lo=Math.min(...nz), hi=Math.max(...nz), nb=22, bw=(hi-lo)/nb||1;
+  const counts=Array(nb).fill(0); nz.forEach(v=>counts[Math.min(nb-1,Math.floor((v-lo)/bw))]++);
+  barChart($('#dh'),{labels:counts.map((_,i)=>kfmt(lo+i*bw)),values:counts,yfmt:v=>v.toFixed(0),xEvery:5,
+    colorFn:(v,i)=>lo+(i+.5)*bw>=0?'var(--gain)':'var(--loss)',tipFn:i=>`${kfmt(lo+i*bw)} … ${kfmt(lo+(i+1)*bw)}<br>${counts[i]} days`});
+  lineChart($('#dd'),{x:P.dates,xlab:xl,w:540,h:240,series:[{name:'Drawdown',y:P.dd,color:'var(--loss)'}]});
+  barChart($('#yr'),{labels:P.yearly.map(y=>y.y),values:P.yearly.map(y=>y.pnl),w:1100,h:200,showVals:true,colorFn:v=>v>=0?'var(--gain)':'var(--loss)'});
+}
+
+function renderMC(){
+  const mc=D.mc; if(!mc) return;
+  $('#mc').innerHTML=`<h2>Monte Carlo <small>${D.all.summary.n} trades resampled ${mc.runs.toLocaleString()} times · ${mc.n_per_year} trades = 1 year each</small></h2>
+  <div class="card"><div class="legend"><span><i style="background:var(--series-1)"></i>median of ${mc.runs.toLocaleString()} runs</span><span><i style="background:var(--series-1);opacity:.35"></i>5th–95th percentile</span><span><i style="background:var(--text-tertiary)"></i>sample runs</span></div>
+  <div id="mcc"></div>
+  <table class="stats" style="margin-top:8px"><tr><td>Median year</td><td class="${cls(mc.median)}">${fmt$(mc.median)}</td><td>Losing years</td><td>${fmtP(mc.p_losing)}</td></tr>
+  <tr><td>5th pct</td><td class="${cls(mc.p5)}">${fmt$(mc.p5)}</td><td>95th pct</td><td class="${cls(mc.p95)}">${fmt$(mc.p95)}</td></tr></table>
+  <p class="note">Resampling assumes trades are independent and the future looks like the past. It shows luck inside the sample, not whether the edge is real.</p></div>`;
+  const ser=mc.samples.slice(0,60).map((y,k)=>({name:'run '+k,y,color:'var(--text-tertiary)',width:1,opacity:.25,noTip:true}));
+  ser.push({name:'Median',y:mc.median_path,color:'var(--series-1)',width:2.5,label:kfmt(mc.median)});
+  ser.push({name:'5th pct',y:mc.band5,color:'var(--series-1)',width:1,opacity:.5});
+  ser.push({name:'95th pct',y:mc.band95,color:'var(--series-1)',width:1,opacity:.5});
+  lineChart($('#mcc'),{x:mc.x,xlab:i=>'trade '+mc.x[i],series:ser,bands:[{lo:mc.band5,hi:mc.band95,color:'#338ced'}]});
+}
+
+function renderDiag(){
+  const s=D.all.summary; if(!D.kelly) return;
+  $('#diag').innerHTML=`<h2>Model diagnostics <small>full period · R = risk units</small></h2>
+  <div class="grid2">
+    <div class="card"><div class="muted" style="margin-bottom:4px">Kelly growth  g(f,p) = p·ln(1+f·b) + (1−p)·ln(1−f),  b = ${fmtN(s.b)}</div><div id="kel"></div>
+      <p class="note">Brighter = faster expected log growth; black = losing. The ring marks this system's p and Kelly f*.</p></div>
+    <div class="card est">
+      <div><span>E[R] per trade = p·W̄ − (1−p)·L̄</span><b class="${cls(s.mu_r)}">${fmtN(s.mu_r,3)} R</b></div>
+      <div><span>Kelly f* = p − (1−p)/b</span><b>${fmtN(s.kelly,3)}</b></div>
+      <div><span>Sharpe = √252 · μd/σd</span><b>${fmtN(s.sharpe)}</b></div>
+      <div><span>Sortino = √252 · μd/σd⁻</span><b>${fmtN(s.sortino)}</b></div>
+      <div><span>t = μ̂ / (σ̂/√n) on trade R</span><b>${fmtN(s.t_stat)}</b></div>
+      <div><span>p-value (two-sided)</span><b>${s.p_value<1e-4?s.p_value.toExponential(1):fmtN(s.p_value,4)}</b></div>
+      <div><span>Probabilistic Sharpe P(SR>0)</span><b>${fmtP(D.psr.vs0)}</b></div>
+      <div><span>Probabilistic Sharpe P(SR>1)</span><b>${fmtP(D.psr.vs1)}</b></div>
+      <div><span>daily skew γ₁ / excess kurtosis γ₂</span><b>${fmtN(s.skew_d)} / ${fmtN(s.exkurt_d)}</b></div>
+      <div><span>n · p · b · σ(R)</span><b>${s.n} · ${fmtN(s.p,3)} · ${fmtN(s.b)} · ${fmtN(s.sigma_r,3)}</b></div>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:14px">
+    <div class="card"><div class="muted">Daily R density <span class="pill">μ̂d = ${fmtN(D.kde.mu)}R</span></div><div id="kde"></div></div>
+    <div class="card"><div class="muted">Autocorrelation ρk of daily P&L, 95% band</div><div id="acf"></div></div>
+    <div class="card"><div class="muted">Correlation ρij of model daily P&L <span class="pill">mean ${fmtN(D.corr.mean_off,3)}</span></div><div id="corr"></div></div>
+  </div>`;
+  const K=D.kelly, gmax=Math.max(...K.g.flat());
+  const pi=K.p.reduce((b,p,i)=>Math.abs(p-s.p)<Math.abs(K.p[b]-s.p)?i:b,0), fi=K.f.reduce((b,f,i)=>Math.abs(f-(s.kelly||0))<Math.abs(K.f[b]-(s.kelly||0))?i:b,0);
+  const rowsP=K.p.map((_,i)=>K.p.length-1-i);
+  const svg=heatmap($('#kel'),{rows:rowsP,cols:K.f,m:rowsP.map(i=>K.g[i]),w:520,h:380,
+    color:v=>v<=0?'#0b0e13':seq(v/gmax),tipFn:(i,j,v)=>`p = ${K.p[rowsP[i]]}<br>f = ${K.f[j]}<br>g = ${v.toFixed(4)}`,
+    rowLab:i=>rowsP[i]%5===0?K.p[rowsP[i]].toFixed(2):null,colLab:j=>j%10===0?K.f[j].toFixed(2):null});
+  if(s.kelly>0 && s.p>=K.p[0] && s.p<=K.p.at(-1)){ const mg={l:46,t:8}, cw=(520-54)/K.f.length, ch=(380-38)/K.p.length;
+    el('circle',{cx:mg.l+fi*cw+cw/2,cy:mg.t+(K.p.length-1-pi)*ch+ch/2,r:7,fill:'none',stroke:'var(--accent)','stroke-width':2.5},svg); }
+  // KDE + hist
+  const k=D.kde, edges=k.edges, hist=k.hist, tot=hist.reduce((a,b)=>a+b,0), bwid=edges[1]-edges[0];
+  const dens=hist.map(c=>c/(tot*bwid));
+  const host=$('#kde'); const w=360,h=240,m={l:34,r:8,t:10,b:24},W=w-m.l-m.r,H=h-m.t-m.b;
+  const sv=el('svg',{viewBox:`0 0 ${w} ${h}`},host); const x0=edges[0],x1=edges.at(-1), ymax=Math.max(...dens,...k.y)*1.1;
+  const X=v=>m.l+(v-x0)/(x1-x0)*W, Y=v=>m.t+H-v/ymax*H;
+  dens.forEach((d,i)=>{ const r=el('rect',{x:X(edges[i])+1,y:Y(d),width:Math.max(X(edges[i+1])-X(edges[i])-2,1),height:H+m.t-Y(d),fill:'var(--series-1)',opacity:.75,rx:2},sv);
+    r.addEventListener('pointermove',e=>showTip(e,`${edges[i]}R … ${edges[i+1]}R<br>${hist[i]} days`)); r.addEventListener('pointerleave',hideTip); });
+  let d=''; k.x.forEach((xv,i)=>{ if(xv>=x0&&xv<=x1) d+=(d?'L':'M')+X(xv)+','+Y(k.y[i]); }); el('path',{d,fill:'none',stroke:'var(--accent)','stroke-width':2},sv);
+  el('line',{x1:X(0),x2:X(0),y1:m.t,y2:m.t+H,stroke:'var(--axis)'},sv);
+  for(let t=Math.ceil(x0);t<=x1;t+=2){ const tx=el('text',{x:X(t),y:h-6,'text-anchor':'middle'},sv); tx.textContent=t+'R'; }
+  // ACF
+  const A=D.acf; barChart($('#acf'),{labels:A.lags,values:A.rho,w:360,h:240,yfmt:v=>v.toFixed(2),xEvery:5,
+    colorFn:v=>Math.abs(v)>A.band?'var(--accent)':'var(--series-1)',tipFn:i=>`lag ${A.lags[i]}: ρ = ${A.rho[i].toFixed(3)}<br>${Math.abs(A.rho[i])>A.band?'outside':'inside'} ±${A.band.toFixed(3)}`});
+  // corr
+  const C=D.corr; heatmap($('#corr'),{rows:C.ids,cols:C.ids,m:C.m,w:360,h:300,color:div,
+    tipFn:(i,j,v)=>`${C.ids[i]} × ${C.ids[j]}: ${v.toFixed(3)}`,cellText:v=>v.toFixed(2).replace('0.','.').replace('-.','-.'),
+    rowLab:i=>C.ids[i],colLab:j=>C.ids[j]});
+}
+
+function renderReality(){
+  const s=D.all.summary, V=D.video, h=D.holdout.summary;
+  const row=(k,a,b)=>`<tr><td>${k}</td><td>${a}</td><td>${b}</td></tr>`;
+  $('#reality').innerHTML=`<h2>Reality check <small>this system vs. what the video shows</small></h2>
+  <div class="card"><table>
+  <tr><th>Metric</th><th>Video ("QUANTIS v3.3")</th><th>This system (full) </th></tr>
+  ${row('Win rate',fmtP(V.win_rate),fmtP(s.win_rate))}
+  ${row('Profit factor',V.profit_factor,fmtN(s.profit_factor))}
+  ${row('Sharpe',V.sharpe,fmtN(s.sharpe))}
+  ${row('Trades / week',V.trades_per_week,fmtN(s.trades_per_week,1))}
+  ${row('Mean R per trade',V.mu_r,fmtN(s.mu_r,3))}
+  ${row('t-stat',V.t_stat,fmtN(s.t_stat))}
+  ${row('Green months',V.green_months,`${s.green_months}/${s.months}`)}
+  ${row('Holdout Sharpe (last 40%)','not shown',fmtN(h.sharpe))}
+  ${D.placebo?row('Beats coin-flip direction','not shown',fmtP(D.placebo.percentile)+' of '+D.placebo.runs+' runs'):''}
+  </table>
+  ${D.placebo?`<h2 style="margin-top:16px">Placebo test <small>same entry times, stops & exits; direction = coin flip</small></h2>
+  <div class="legend"><span><i style="background:var(--series-1)"></i>coin-flip runs (mean R per trade)</span><span><i style="background:var(--accent)"></i>real system ${fmtN(D.placebo.real_mean_r,3)} R</span></div>
+  <div id="plc"></div>
+  <p class="note">If the real system sits inside the blue pile, its long/short calls are no better than random. The exits and costs alone produce the blue pile.</p>`:''}
+  <p class="note">The video never shows its rules, its out-of-sample split, or how many versions were tried before "v3.3". A Sharpe of 2.9 with 22/22 green months is very rare for simple futures strategies after costs. When many variants are tried, the best backtest always looks great (the "deflated Sharpe" problem). Here, every parameter was fixed in advance, nothing was tuned, and the paper account below only trades bars that closed after it went live.</p></div>`;
+}
+
+function renderPlacebo(){
+  const P=D.placebo; if(!P) return; const v=P.mean_r, real=P.real_mean_r;
+  const lo=Math.min(...v,real), hi=Math.max(...v,real), nb=24, bw=(hi-lo)/nb||0.01; const c=Array(nb).fill(0);
+  v.forEach(x=>c[Math.min(nb-1,Math.floor((x-lo)/bw))]++); const ri=Math.min(nb-1,Math.floor((real-lo)/bw));
+  barChart($('#plc'),{labels:c.map((_,i)=>(lo+i*bw).toFixed(2)),values:c,w:1100,h:200,yfmt:x=>x.toFixed(0),xEvery:4,
+    colorFn:(x,i)=>i===ri?'var(--accent)':'var(--series-1)',tipFn:i=>`${(lo+i*bw).toFixed(3)} … ${(lo+(i+1)*bw).toFixed(3)} R<br>${c[i]} runs${i===ri?'<br><b>real system is here</b>':''}`});
+}
+function renderPaper(){
+  const P=D.paper, host=$('#paper');
+  if(!P){ host.innerHTML=`<h2>Paper trading</h2><div class="card muted">No paper account yet. Run <code>python quant.py paper init</code> to start one.</div>`; return; }
+  const s=P.summary;
+  host.innerHTML=`<h2>Paper trading <small>live since ${P.go_live.slice(0,16).replace('T',' ')} ET · last bar ${P.last_bar.slice(0,16).replace('T',' ')}</small></h2>
+  <div class="card"><div class="hero"><span class="big ${cls(P.equity)}">${fmt$(P.equity,2)}</span>
+  <span class="muted">realized ${fmt$(P.realized,2)} · open ${fmt$(P.unrealized,2)} · ${s.n||0} closed trades${s.n?` · win ${fmtP(s.win_rate)}`:''}</span></div>
+  <div class="muted" style="font-size:12px">MNQ ${P.prices.NQ?.toLocaleString()} · MGC ${P.prices.GC?.toLocaleString()} (last completed hourly close)</div>
+  <div id="pcurve"></div>
+  <h2 style="margin-top:14px">Open positions</h2>
+  ${P.open.length?`<div class="scroll"><table><tr><th>Model</th><th>Side</th><th>Qty</th><th>Entry time</th><th>Entry</th><th>Stop</th><th>Target</th><th>Mark</th><th>Open P&L</th></tr>
+   ${P.open.map(t=>`<tr><td>${t.model} · ${t.sleeve}</td><td>${t.side>0?'LONG':'SHORT'}</td><td>${t.qty} ${t.symbol}</td><td>${t.entry_time.slice(0,16).replace('T',' ')}</td><td>${px(t.entry)}</td><td>${px(t.stop)}</td><td>${t.target==null?'–':px(t.target)}</td><td>${px(t.exit)}</td><td class="${cls(t.pnl)}">${fmt$(t.pnl,2)}</td></tr>`).join('')}</table></div>`:'<p class="muted">Flat. Waiting for the next signal.</p>'}
+  <h2 style="margin-top:14px">Closed paper trades</h2>
+  ${P.trades.length?tradeTable(P.trades):'<p class="muted">None yet.</p>'}</div>`;
+  if(P.curve.t.length>1) lineChart($('#pcurve'),{x:P.curve.t,xlab:i=>P.curve.t[i].slice(5,16).replace('T',' '),h:240,series:[{name:'Paper equity',y:P.curve.equity,color:'var(--series-1)',label:kfmt(P.curve.equity.at(-1))}]});
+}
+function tradeTable(rows){
+  return `<div class="scroll"><table><tr><th>Model</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Entry px</th><th>Exit px</th><th>Reason</th><th>R</th><th>P&L</th></tr>
+  ${rows.map(t=>`<tr><td>${t.model} · ${t.sleeve}</td><td>${t.side>0?'LONG':'SHORT'}</td><td>${t.qty} ${t.symbol}</td><td>${t.entry_time}</td><td>${t.exit_time}</td><td>${px(t.entry)}</td><td>${px(t.exit)}</td><td>${t.reason}</td><td class="${cls(t.r)}">${fmtN(t.r)}</td><td class="${cls(t.pnl)}">${fmt$(t.pnl,2)}</td></tr>`).join('')}</table></div>`;
+}
+function renderLog(){ $('#tlog').innerHTML = tradeTable(D.trades); }
+render();
+</script>
+</body>
+</html>
