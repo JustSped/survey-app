@@ -10,7 +10,11 @@ paper account's balance is. Every decision and order is logged to paper/alpaca/.
 
   python alpaca_bridge.py status            # account, QQQ position, recent orders
   python alpaca_bridge.py signal            # what the rule says right now (no orders)
-  python alpaca_bridge.py sync [--dry-run]  # act on the rule; only 15:45-15:58 ET on market days
+  python alpaca_bridge.py sync [--dry-run]  # act on the rule; only 2-15 min before the close on market days
+  python alpaca_bridge.py check             # compare Alpaca with the cash50 model; flags mismatches
+
+Real-money safeguards: no new order while one is open; budget follows real fills; if the
+money falls below $40 it sells and halts until a person clears "halted" in the state file.
 
 Keys: the session's network proxy adds them to requests to paper-api.alpaca.markets
 (header APCA-API-SECRET-KEY, and APCA-API-KEY-ID, or the key ID from the
@@ -45,6 +49,7 @@ DIR = ROOT / "paper" / "alpaca"
 STATE = DIR / "state.json"
 LOG = DIR / "orders.csv"
 START_BUDGET = 50.0
+KILL_LEVEL = 40.0      # treat as real money: below $40 (-20%, worse than the -13% backtest worst) sell and halt
 
 
 def _req(method, path, body=None):
@@ -95,6 +100,23 @@ def live_signal():
             "above_sma200": up, "buy": up and r2 < 10, "sell": r2 > 70}
 
 
+def settle_pending(s):
+    """Set the budget from the real fill of the last sell, once Alpaca reports it filled."""
+    oid = s.get("pending_sell")
+    if not oid:
+        return s
+    o = _req("GET", f"/v2/orders/{oid}")
+    if o.get("status") == "filled":
+        s["budget"] = round(float(o["filled_qty"]) * float(o["filled_avg_price"]), 2)
+        s.pop("pending_sell")
+        save(s)
+    elif o.get("status") in ("canceled", "expired", "rejected"):
+        s["alert"] = f"sell order {oid} {o['status']}"
+        s.pop("pending_sell")
+        save(s)
+    return s
+
+
 def qqq_position():
     for p in _req("GET", "/v2/positions"):
         if p["symbol"] == SYM:
@@ -104,8 +126,12 @@ def qqq_position():
 
 def cmd_status():
     a = _req("GET", "/v2/account")
-    s = state()
+    s = settle_pending(state())
     pos = qqq_position()
+    if s.get("halted"):
+        print(f"HALTED: {s['halted']}")
+    if s.get("alert"):
+        print(f"ALERT: {s['alert']}")
     print(f"Alpaca PAPER account {a.get('account_number')} · status {a.get('status')} · "
           f"cash ${float(a['cash']):,.2f} · equity ${float(a['equity']):,.2f}")
     print(f"$50 strategy budget: ${s['budget']:.2f}")
@@ -117,7 +143,10 @@ def cmd_status():
 
 
 def cmd_sync(dry):
-    s = state()
+    s = settle_pending(state())
+    if s.get("halted"):
+        print(f"HALTED ({s['halted']}): no trading until a person reviews and clears it in {STATE}.")
+        return
     clock = _req("GET", "/v2/clock")
     now = datetime.now(ET)
     close = datetime.fromisoformat(clock["next_close"]).astimezone(ET)
@@ -129,16 +158,32 @@ def cmd_sync(dry):
     pos = qqq_position()
     row = {"time_et": now.isoformat(timespec="seconds"), "rsi2": sig["rsi2"], "above_sma200": sig["above_sma200"],
            "price": sig["price"], "budget": round(s["budget"], 2)}
-    if pos and sig["sell"]:
-        value = float(pos["market_value"])
-        row.update(action="SELL", qty=pos["qty"], notional=round(value, 2))
+    if _req("GET", f"/v2/orders?status=open&symbols={SYM}"):
+        row.update(action="SKIP", note="an order is still open; not sending another")
+        print(json.dumps(row))
+        if not dry:
+            log(row)
+        return
+    value_now = float(pos["market_value"]) if pos else s["budget"]
+    kill = value_now < KILL_LEVEL
+    if pos and (sig["sell"] or kill):
+        row.update(action="SELL" if not kill else "SELL+HALT", qty=pos["qty"], notional=round(value_now, 2))
         if not dry:
             o = _req("DELETE", f"/v2/positions/{SYM}")
-            s["budget"] = round(value, 2)          # budget now = what the position was worth
+            s["budget"] = round(value_now, 2)       # estimate; replaced by the real fill in settle_pending
+            s["pending_sell"] = o.get("id", "")
+            if kill:
+                s["halted"] = f"value ${value_now:.2f} fell below ${KILL_LEVEL:.0f} on {now.date()}"
             save(s)
             row.update(order_id=o.get("id", ""), status=o.get("status", ""), budget=s["budget"])
+    elif kill:
+        row.update(action="HALT")
+        if not dry:
+            s["halted"] = f"budget ${value_now:.2f} below ${KILL_LEVEL:.0f} on {now.date()}"
+            save(s)
     elif not pos and sig["buy"]:
         notional = round(min(s["budget"], float(_req("GET", "/v2/account")["cash"])), 2)
+        assert notional <= START_BUDGET * 10, "budget looks wrong; refusing"   # sanity guard
         row.update(action="BUY", notional=notional)
         if notional >= 1 and not dry:
             o = _req("POST", "/v2/orders", {"symbol": SYM, "notional": str(notional), "side": "buy",
@@ -152,15 +197,38 @@ def cmd_sync(dry):
         log(row)
 
 
+def cmd_check():
+    """Daily cross-check: Alpaca account vs the cash50 model replay. Prints OK or MISMATCH lines."""
+    from cash50 import paper_block, ACCT
+    s = settle_pending(state())
+    pos = qqq_position()
+    model = paper_block(daily(refresh=True), json.loads((ACCT / "state.json").read_text()))
+    issues = []
+    if bool(pos) != bool(model["open"]):
+        issues.append(f"position: Alpaca {'holds QQQ' if pos else 'flat'}, model {'holds QQQ' if model['open'] else 'flat'}")
+    if pos and float(pos["market_value"]) > 1.05 * max(s["budget"], 1):
+        issues.append(f"position ${float(pos['market_value']):.2f} is more than the budget ${s['budget']:.2f}")
+    if s.get("halted"):
+        issues.append(f"halted: {s['halted']}")
+    if s.get("alert"):
+        issues.append(s["alert"])
+    val = float(pos["market_value"]) if pos else s["budget"]
+    print(f"alpaca ${val:.2f} ({val - START_BUDGET:+.2f}) · model ${model['equity']:.2f} · "
+          + ("OK" if not issues else "MISMATCH: " + "; ".join(issues)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
     sub.add_parser("signal")
+    sub.add_parser("check")
     sy = sub.add_parser("sync"); sy.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if a.cmd == "status":
         cmd_status()
+    elif a.cmd == "check":
+        cmd_check()
     elif a.cmd == "signal":
         print(json.dumps(live_signal()))
     else:

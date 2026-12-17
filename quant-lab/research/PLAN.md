@@ -72,3 +72,21 @@ shorting**, so the most it can ever lose is the $50 itself.
   as a check; it was already seen in aggregate in Addendum 1, so it is not a clean holdout.
 * The chosen rules are frozen and paper-traded forward from the next close, starting at $50.
   The forward paper record decides whether this is ever worth real money.
+
+### Operating safeguards for the $50 account (added 2026-12-17; operational, not a rule change)
+The user asked to run the $50 account as if it were real money. The trading rule is unchanged; these only
+limit damage if something breaks: no new order while one is open; the budget follows Alpaca's real fills;
+if the account value falls below **$40** (−20%, beyond the −13% backtest worst drop) the position is sold and
+trading halts until a person reviews it; a daily read-only check compares Alpaca with the model.
+
+## Addendum 3: more funds, same rule (written 2026-12-17, before this test ran). RESEARCH ONLY.
+The user wants more trades, but only **after the $50 QQQ account has a stable forward record**. Nothing from
+this test is paper-traded until then.
+* Universe (fixed): SPY, QQQ, IWM, DIA and the nine original sector SPDRs XLB, XLE, XLF, XLI, XLK, XLP, XLU, XLV, XLY.
+* Rule: unchanged R (long only; buy at the close when close > SMA200 and RSI(2) < 10; sell at the close when RSI(2) > 70).
+* Portfolio: $50 cash, fractional shares, no leverage. **4 slots**: each new position gets 1/4 of current equity
+  (or all remaining cash if less). If more funds signal than free slots, take the lowest RSI(2) first.
+* Costs: 2 bp per side (stress level from Addendum 2).
+* Compare with QQQ-only R on the same metrics, same periods (dev 2005-2019, check 2020-2026).
+* **Adoption rule (fixed):** the multi-fund version is a candidate only if, in 2005-2019, it has a smaller max
+  drawdown AND a higher CAGR than QQQ-only R, AND it makes money in 2020-2026. Even then it waits for the $50 record.
