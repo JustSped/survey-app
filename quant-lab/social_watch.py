@@ -2,7 +2,8 @@
 """Live social-media pulse for Nasdaq and gold from StockTwits (free public API).
 
 Two kinds of output lines, built to keep a chat readable:
-  [ALERT]  a new post from a big account (>= --alert-followers), the moment it appears
+  [ALERT]  a new post from a big account (>= --alert-followers) that mentions something
+           newsworthy (Fed, CPI, earnings, tariffs, halts, 'breaking', ...), the moment it appears
   [PULSE]  every --pulse minutes per market: post count, bullish/bearish split
            (self-tagged by authors), and the two most-followed posts
 
@@ -28,6 +29,15 @@ URL = "https://api.stocktwits.com/api/2/streams/symbol/{sym}.json"
 import re
 SPAM = re.compile(r"discord|telegram|join (us|my|our|now)|subscribe|notif|nofitcat|link in bio|free trial|dm me|"
                   r"sign ?up|whatsapp|win rate|weeks? profitable|weeks in profit|alerts? service|#pivotgroup|our (plays|picks|alerts|trades|wires?|signals|calls)|premarket .{0,10}wires?|enjoying our", re.I)
+
+NEWS = re.compile(r"\bbreaking\b|\bjust in\b|\bfed\b|fomc|powell|rate (cut|hike)|\bcpi\b|\bppi\b|inflation|"
+                  r"jobs report|payrolls|\bnfp\b|unemployment|\bgdp\b|earnings|guidance|\beps\b|revenue|tariff|"
+                  r"sanction|halt(ed)?\b|circuit breaker|downgrade|upgrade|(?-i:\bSEC\b|\bDOJ\b)|antitrust|lawsuit|"
+                  r"testimony|treasury|yields?\b|central bank|war\b|strike[sd]?\b|ceasefire|default", re.I)
+
+
+def is_news(body: str) -> bool:
+    return bool(NEWS.search(body))
 
 
 def is_noise(body: str) -> bool:
@@ -101,7 +111,7 @@ def main():
                     if first and not a.once:
                         continue   # don't replay the backlog on start
                     bucket[market].append(p)
-                    if p["followers"] >= a.alert_followers:
+                    if p["followers"] >= a.alert_followers and is_news(p["body"]):
                         print(line("ALERT", market, p), flush=True)
         first = False
         if a.once or time.time() - last_pulse >= a.pulse * 60:
