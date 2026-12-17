@@ -97,3 +97,17 @@ Fractional QQQ shares, no leverage, no shorting; daily bars 2005 → 2026; `rese
 * Honest scale: at +5%/yr, $50 earns about $2.50 a year. The point of the $50 account is to prove the
   rules and the plumbing live, not to make money; the profit scales only with the money put in, and so do the losses.
 * Paper account `paper/cash50/` live from the close of 2026-12-17, rules frozen; page `reports/cash50.html`.
+
+## 7. More funds, same rule (PLAN Addendum 3), 2026-12-17. Research only
+13 funds (SPY QQQ IWM DIA + 9 sector SPDRs), 4 slots of 1/4 equity, 2 bp/side; `research/multifund_test.py` → `research/multifund.json`.
+
+| $50 start | 2005-19 final | CAGR | max drop | worst year | losing yrs | trades/yr | 2020-26 CAGR | 2020-26 max drop |
+|---|---|---|---|---|---|---|---|---|
+| 13 funds ×4 | $95.87 | +4.4% | **−16.5%** | −7.3% | 3/15 | 59 | +6.9% | −11.3% |
+| QQQ only (live rule) | $92.10 | +4.2% | **−13.3%** | −8.9% | 4/15 | 8.5 | +6.5% | −11.0% |
+
+* **Fails the adoption rule:** about 7× more trades and slightly more return, but a *bigger* worst drop in
+  2005-19 (−16.5% vs −13.3%). The rule needed both a smaller drop and a higher return. Not adopted.
+* Every fund except XLB made money with this rule over 2005-26, so the dip-buying pattern is broad, but
+  splitting $50 four ways mostly multiplied trades and costs, not profit.
+* The "invested %" column in the JSON counts position-days across 4 slots, so it can exceed 100%.
