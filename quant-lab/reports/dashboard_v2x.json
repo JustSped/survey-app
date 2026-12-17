@@ -5,7 +5,7 @@
   "end": "2026-12-17T09:00:00-05:00",
   "split": "2026-01-06T17:00:00-05:00",
   "risk": 900.0,
-  "generated": "2026-12-17T10:25:39.246314-05:00",
+  "generated": "2026-12-17T10:31:27.574016-05:00",
   "system": "v2x",
   "title": "v2 rules at $900 risk (takes ~all signals)",
   "desc": "Same rules as v2. At $300 risk, 67-96% of v2 signals in 2026 were skipped because one MNQ with a 2-ATR stop exceeds $300. This paper account uses $900 risk so nearly every signal trades, which measures the strategy rather than the sizing constraint. Compare in R units.",
@@ -32491,7 +32491,7 @@
  "open": [],
  "paper": {
   "go_live": "2026-12-17T08:00:00-05:00",
-  "updated": "2026-12-17T10:25:39.102326-05:00",
+  "updated": "2026-12-17T10:31:27.428046-05:00",
   "last_bar": "2026-12-17T09:00:00-05:00",
   "realized": 0.0,
   "unrealized": 0,
