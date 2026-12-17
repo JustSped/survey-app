@@ -2,16 +2,16 @@
  "meta": {
   "source": "Yahoo Finance hourly bars, continuous front-month NQ=F / GC=F",
   "start": "2024-08-07T18:00:00-04:00",
-  "end": "2026-12-17T09:00:00-05:00",
-  "split": "2026-01-06T17:00:00-05:00",
+  "end": "2026-12-17T10:00:00-05:00",
+  "split": "2026-01-06T17:36:00-05:00",
   "risk": 900.0,
-  "generated": "2026-12-17T10:48:28.856174-05:00",
+  "generated": "2026-12-17T11:22:47.139215-05:00",
   "system": "v2x",
   "title": "v2 rules at $900 risk (takes ~all signals)",
   "desc": "Same rules as v2. At $300 risk, 67-96% of v2 signals in 2026 were skipped because one MNQ with a 2-ATR stop exceeds $300. This paper account uses $900 risk so nearly every signal trades, which measures the strategy rather than the sizing constraint. Compare in R units.",
   "bars": {
-   "NQ": 13733,
-   "GC": 13764
+   "NQ": 13734,
+   "GC": 13765
   },
   "costs": "micro contracts (MNQ $2/pt, MGC $10/pt); $0.85/side commission; 1 tick slippage per market fill; stop-before-target on ambiguous bars; gap-through stops fill at the open"
  },
@@ -32491,8 +32491,8 @@
  "open": [],
  "paper": {
   "go_live": "2026-12-17T08:00:00-05:00",
-  "updated": "2026-12-17T10:48:28.728271-05:00",
-  "last_bar": "2026-12-17T09:00:00-05:00",
+  "updated": "2026-12-17T11:22:46.981123-05:00",
+  "last_bar": "2026-12-17T10:00:00-05:00",
   "realized": 0.0,
   "unrealized": 0,
   "equity": 0.0,
@@ -32505,17 +32505,19 @@
    "t": [
     "2026-12-17T07:00:00-05:00",
     "2026-12-17T08:00:00-05:00",
-    "2026-12-17T09:00:00-05:00"
+    "2026-12-17T09:00:00-05:00",
+    "2026-12-17T10:00:00-05:00"
    ],
    "equity": [
+    0.0,
     0.0,
     0.0,
     0.0
    ]
   },
   "prices": {
-   "NQ": 27289.25,
-   "GC": 3686.899902
+   "NQ": 27355.5,
+   "GC": 3690.5
   },
   "system": "v2x"
  },
