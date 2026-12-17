@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUANT·LAB · $50 cash account</title>
+<style>
+:root{
+  --bg:#0b0e13; --surface-1:#11151c; --surface-2:#171c25; --grid:#232a35; --axis:#3a4352;
+  --text-primary:#efefef; --text-secondary:#9c9c9c; --text-tertiary:#6f7682;
+  --series-1:#338ced; --series-2:#e76624; --gain:#0aac23; --loss:#eb6263;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--grid);padding-bottom:10px}
+h1{font:600 18px ui-monospace,Menlo,monospace;margin:0;letter-spacing:.04em}
+h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px}
+.muted{color:var(--text-secondary)} .faint{color:var(--text-tertiary);font-size:12px}
+.card{background:var(--surface-1);border:1px solid var(--grid);border-radius:10px;padding:14px 16px;margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--surface-2);border-radius:8px;padding:10px 12px}
+.tile .k{font-size:12px;color:var(--text-secondary)} .tile .v{font:600 22px ui-monospace,Menlo,monospace;margin-top:2px}
+.tile .s{font-size:12px;color:var(--text-tertiary)}
+.up{color:var(--gain)} .dn{color:var(--loss)}
+.chart{position:relative} svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.tip{position:absolute;pointer-events:none;background:var(--surface-2);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;font:12px ui-monospace,Menlo,monospace;white-space:nowrap;display:none;z-index:2}
+table{width:100%;border-collapse:collapse;font:12px ui-monospace,Menlo,monospace}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--grid)} th{color:var(--text-secondary);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+.note{border-left:3px solid var(--axis);padding:6px 10px;color:var(--text-secondary);font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>QUANT·LAB · $50 CASH ACCOUNT</h1><span class="faint" id="upd"></span></header>
+<p class="muted" id="rules"></p>
+
+<section class="card"><h2>Paper account (live, forward test)</h2>
+  <div class="tiles" id="ptiles"></div>
+  <div class="chart" id="pchart" style="margin-top:12px"></div>
+  <div id="ptrades" style="margin-top:10px"></div>
+</section>
+
+<section class="card"><h2>Backtest 2005 – today · $50 start · after costs</h2>
+  <div class="tiles" id="btiles"></div>
+  <div class="legend" style="margin-top:12px"><span><i style="background:var(--series-1)"></i>RSI(2) strategy</span><span><i style="background:var(--series-2)"></i>Buy &amp; hold QQQ</span></div>
+  <div class="chart" id="bchart"></div><div class="faint">Log scale: equal heights are equal % changes.</div>
+  <div id="years" style="margin-top:12px"></div>
+  <div class="note">Buy &amp; hold made more money but fell over half its value at the worst point (2008). The strategy is in cash about 83% of the time, so it gives up most of the upside to keep losses small. Past results don't predict future ones; the paper record above is the real test.</div>
+</section>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const D=/*__DATA__*/null;
+const $=id=>document.getElementById(id), css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+const usd=v=>(v<0?'−$':'$')+Math.abs(v).toFixed(2), pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+const tile=(k,v,s,cls='')=>`<div class="tile"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${s||''}</div></div>`;
+$('upd').textContent='updated '+D.updated; $('rules').textContent=D.rules;
+
+function lineChart(el,seriesList,opt={}){
+  const W=1000,H=opt.h||280,L=56,R=70,T=12,B=26, tip=$('tip');
+  const all=seriesList.flatMap(s=>s.pts), xs=[...new Set(all.map(p=>p[0]))].sort();
+  if(!xs.length){el.innerHTML='<p class="faint">No data yet.</p>';return}
+  let lo=Math.min(...all.map(p=>p[1])),hi=Math.max(...all.map(p=>p[1]));
+  if(opt.base!=null){lo=Math.min(lo,opt.base);hi=Math.max(hi,opt.base)}
+  const f=opt.log?Math.log:(v=>v); let a=f(lo),b=f(hi); const pad=(b-a||1)*.08; a-=pad; b+=pad;
+  const xi=new Map(xs.map((d,i)=>[d,i])), X=d=>L+(xs.length<2?0.5:xi.get(d)/(xs.length-1))*(W-L-R), Y=v=>T+(1-(f(v)-a)/(b-a))*(H-T-B);
+  const inv=opt.log?Math.exp:(v=>v), yt=opt.log?[25,50,100,200,400,800,1600].filter(v=>f(v)>=a&&f(v)<=b):[0,1,2,3,4].map(k=>inv(a+(b-a)*k/4));
+  let g=''; yt.forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--grid')}"/><text x="${L-8}" y="${Y(v)+4}" fill="${css('--text-tertiary')}" font-size="11" text-anchor="end">$${v.toFixed(opt.log||v>=100?0:2)}</text>`});
+  if(opt.base!=null) g+=`<line x1="${L}" x2="${W-R}" y1="${Y(opt.base)}" y2="${Y(opt.base)}" stroke="${css('--axis')}" stroke-dasharray="4 4"/>`;
+  const ticks=xs.length<8?xs:[0,.25,.5,.75,1].map(f=>xs[Math.round(f*(xs.length-1))]);
+  ticks.forEach(d=>g+=`<text x="${X(d)}" y="${H-6}" fill="${css('--text-tertiary')}" font-size="11" text-anchor="middle">${xs.length<40?d.slice(5):d.slice(0,4)}</text>`);
+  seriesList.forEach(s=>{const p=s.pts.map(q=>`${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ');
+    g+=`<polyline points="${p}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    const e=s.pts[s.pts.length-1]; if(s.label) g+=`<text x="${X(e[0])+6}" y="${Y(e[1])+4}" fill="${css('--text-secondary')}" font-size="11">${s.label}</text>`;
+    if(s.pts.length<3) s.pts.forEach(q=>g+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="4" fill="${s.color}" stroke="${css('--surface-1')}" stroke-width="2"/>`)});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}<line id="xh" y1="${T}" y2="${H-B}" stroke="${css('--axis')}" visibility="hidden"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg>`;
+  const svg=el.querySelector('svg'), xh=svg.querySelector('#xh'), maps=seriesList.map(s=>new Map(s.pts));
+  svg.addEventListener('mousemove',ev=>{const r=svg.getBoundingClientRect(), sx=(ev.clientX-r.left)*W/r.width;
+    const i=Math.max(0,Math.min(xs.length-1,Math.round((sx-L)/(W-L-R)*(xs.length-1)))), d=xs[i];
+    xh.setAttribute('x1',X(d)); xh.setAttribute('x2',X(d)); xh.setAttribute('visibility','visible');
+    tip.innerHTML=`<div class="faint">${d}</div>`+seriesList.map((s,j)=>maps[j].has(d)?`<div><span style="color:${s.color}">■</span> ${s.name}: ${usd(maps[j].get(d))}</div>`:'').join('');
+    tip.style.display='block'; tip.style.left=(ev.pageX+14)+'px'; tip.style.top=(ev.pageY-10)+'px'});
+  svg.addEventListener('mouseleave',()=>{tip.style.display='none';xh.setAttribute('visibility','hidden')});
+}
+
+// paper
+const P=D.paper;
+if(P){
+  const n=P.trades.length, wins=P.trades.filter(t=>t.pnl>0).length;
+  $('ptiles').innerHTML=tile('Equity',usd(P.equity),'started '+usd(P.start)+' on '+P.go_live)+
+    tile('Profit / loss',usd(P.pnl),pct(100*P.pnl/P.start),P.pnl>0?'up':P.pnl<0?'dn':'')+
+    tile('Closed trades',n,n?wins+' winners':'waiting for a signal')+
+    tile('Position',P.open?'QQQ':'Cash',P.open?`${P.open.shares.toFixed(5)} sh since ${P.open.entry_time} · ${usd(P.open.value)}`:'QQQ last close $'+P.last_close);
+  lineChart($('pchart'),[{name:'Paper equity',pts:P.curve,color:css('--series-1')}],{h:200,base:P.start});
+  $('ptrades').innerHTML=n?`<table><tr><th>Bought</th><th>Price</th><th>Sold</th><th>Price</th><th>Why</th><th>P/L</th></tr>${P.trades.map(t=>`<tr><td>${t.entry_time}</td><td>$${t.entry.toFixed(2)}</td><td>${t.exit_time}</td><td>$${t.exit.toFixed(2)}</td><td>${t.reason}</td><td class="${t.pnl>0?'up':'dn'}">${usd(t.pnl)}</td></tr>`).join('')}</table>`:'<p class="faint">No closed trades yet. The rule only buys after a sharp short-term dip in an uptrend, about 8 times a year, so weeks can pass with no trade.</p>';
+} else { $('ptiles').innerHTML='<p class="faint">Paper account not started.</p>' }
+
+// backtest
+const m=D.bt.m, mb=D.bt.mb;
+$('btiles').innerHTML=tile('Strategy: $50 became',usd(m.final),pct(m.cagr_pct)+' a year','up')+
+  tile('Worst drop',pct(m.max_dd_pct),'buy & hold '+pct(mb.max_dd_pct),'dn')+
+  tile('Worst year',pct(m.worst_year_pct),'buy & hold '+pct(mb.worst_year_pct))+
+  tile('Losing years',`${m.losing_years} of ${m.years}`,'buy & hold '+mb.losing_years)+
+  tile('Trades',m.trades_per_year+' / yr',m.win_pct+'% winners');
+lineChart($('bchart'),[{name:'RSI(2) strategy',label:'Strategy',pts:D.bt.strategy,color:css('--series-1')},{name:'Buy & hold',label:'Buy & hold',pts:D.bt.buyhold,color:css('--series-2')}],{h:300,log:true});
+const yrs=Object.keys(m.yearly_pct);
+$('years').innerHTML=`<table><tr><th>Year</th>${yrs.map(y=>`<th>${String(y).slice(2)}</th>`).join('')}</tr><tr><td>Strategy</td>${yrs.map(y=>`<td class="${m.yearly_pct[y]>=0?'up':'dn'}">${m.yearly_pct[y].toFixed(0)}</td>`).join('')}</tr><tr><td>Buy &amp; hold</td>${yrs.map(y=>`<td class="${mb.yearly_pct[y]>=0?'up':'dn'}">${(mb.yearly_pct[y]??0).toFixed(0)}</td>`).join('')}</tr></table><div class="faint" style="margin-top:4px">Calendar-year return, %</div>`;
+</script>
+</body>
+</html>

@@ -78,3 +78,22 @@ so running `python quant.py paper step` once a day catches every bar since the l
 ## Ideas *not* yet tested (would each need a new pre-registered entry)
 * Trade the daily-horizon versions that passed (they need wider stops than $300 risk allows on MNQ: ~1 daily ATR ≈ $800 per micro contract).
 * Add more uncorrelated markets with long histories (e.g. ES, bonds) rather than more rules on the same two.
+
+## 6. $50 cash account (PLAN Addendum 2), 2026-12-17
+Fractional QQQ shares, no leverage, no shorting; daily bars 2005 → 2026; `research/cash50_test.py` → `research/cash50.json`.
+
+| QQQ, 2 bp/side | 2005-19 final ($50 start) | max drop | worst year | losing years | 2020-26 CAGR | 2020-26 max drop |
+|---|---|---|---|---|---|---|
+| O overnight | $49.92 | −16.8% | −10.4% | 7/15 | +5.9% | −12.2% |
+| **R RSI(2)** | **$92.10** | **−13.3%** | −8.9% | 4/15 | +6.5% | −11.0% |
+| O+R | $83.20 | −20.1% | −13.7% | 6/15 | +8.1% | −16.7% |
+| buy & hold | $269.07 | −53.6% | −41.9% | 2/15 | +16.9% | −35.6% |
+
+* Selection rule (fixed in advance) picks **R**: profitable in 2005-19 at stress cost, smallest drawdown.
+  Full span: $50 → $142.65 (+4.9%/yr), worst drop −13.3%, 8.4 trades/yr, 72% winners, in the market ~17% of days.
+* The overnight rule's edge is roughly the size of its costs: it makes money at 1 bp/side and loses at 2 bp.
+  With fractional shares (no closing-auction orders) the 2 bp case is the realistic one, so O was dropped.
+* GLD versions were weaker than QQQ in every row (check only, not traded).
+* Honest scale: at +5%/yr, $50 earns about $2.50 a year. The point of the $50 account is to prove the
+  rules and the plumbing live, not to make money; the profit scales only with the money put in, and so do the losses.
+* Paper account `paper/cash50/` live from the close of 2026-12-17, rules frozen; page `reports/cash50.html`.

@@ -121,6 +121,33 @@ def test_daily_pnl_keeps_sunday_evening_exits():
     assert d[pd.Timestamp("2025-01-06")] == 2.0   # Sun 19:00 and Mon 17:30 are both Monday's session
 
 
+
+
+def test_cash_account_rules():
+    """$50 cash account: overnight sells at the next open, costs per side, never leveraged."""
+    import numpy as np
+    import pandas as pd
+    from quantlab.cash import CashRules, run
+    idx = pd.bdate_range("2020-01-01", periods=260)
+    close = pd.Series(np.linspace(100, 200, 260), index=idx)       # steady uptrend: above SMA200
+    df = pd.DataFrame({"open": close + 1, "high": close + 2, "low": close - 2, "close": close}, index=idx)
+    t, e, _ = run(df, CashRules(overnight=True, rsi2=False, cost_side=0.001), start=idx[250])
+    first = t.iloc[0]
+    assert first.exit_time == idx[t.index[0] + 0] or first.exit_time > first.entry_time
+    # overnight trade: exit is the next day's open
+    k = idx.get_loc(first.entry_time)
+    assert first.exit_time == idx[k + 1] and abs(first.exit - df.open.iat[k + 1]) < 1e-9
+    # cost: buy $50 at close with 0.1%, sell at open with 0.1%
+    sh = 50 * (1 - 0.001) / df.close.iat[k]
+    assert abs(first.pnl - (sh * df.open.iat[k + 1] * (1 - 0.001) - 50)) < 1e-9
+    assert (e > 0).all() and e.iloc[0] <= 50 * 1.05
+    # no Friday overnight entries
+    assert all(pd.Timestamp(x).dayofweek < 4 for x in t.entry_time)
+    # RSI2 never fires in a straight uptrend (RSI stays high), so R alone does nothing
+    t2, e2, _ = run(df, CashRules(overnight=False, rsi2=True), start=idx[250])
+    assert len(t2) == 0 and abs(e2.iloc[-1] - 50) < 1e-9
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

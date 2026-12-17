@@ -1,0 +1,11 @@
+{
+ "go_live": "2026-12-17",
+ "rules": {
+  "overnight": false,
+  "rsi2": true,
+  "cost_side": 0.0002,
+  "start_cash": 50.0
+ },
+ "symbol": "QQQ",
+ "created": "2026-12-17T10:21:04-05:00"
+}
