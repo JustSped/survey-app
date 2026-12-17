@@ -5,7 +5,7 @@
   "end": "2026-12-17T08:00:00-05:00",
   "split": "2026-01-06T16:24:00-05:00",
   "risk": 300.0,
-  "generated": "2026-12-17T09:51:02.231267-05:00",
+  "generated": "2026-12-17T09:56:46.033698-05:00",
   "system": "v2",
   "title": "NQ RSI(2) pullback + overnight drift",
   "desc": "Only the sleeves whose model family passed the pre-registered 20-year test (research/PLAN.md, Addendum 1): QQQ overnight drift t=3.3, QQQ RSI(2) t=2.9, both positive in all four 5-year blocks since 2005.",
@@ -23839,7 +23839,7 @@
  "open": [],
  "paper": {
   "go_live": "2026-12-17T08:00:00-05:00",
-  "updated": "2026-12-17T09:51:02.101213-05:00",
+  "updated": "2026-12-17T09:56:45.932446-05:00",
   "last_bar": "2026-12-17T08:00:00-05:00",
   "realized": 0.0,
   "unrealized": 0,
