@@ -2,16 +2,16 @@
  "meta": {
   "source": "Yahoo Finance hourly bars, continuous front-month NQ=F / GC=F",
   "start": "2024-08-07T18:00:00-04:00",
-  "end": "2026-12-17T08:00:00-05:00",
-  "split": "2026-01-06T16:24:00-05:00",
+  "end": "2026-12-17T09:00:00-05:00",
+  "split": "2026-01-06T17:00:00-05:00",
   "risk": 300.0,
-  "generated": "2026-12-17T09:56:46.033698-05:00",
+  "generated": "2026-12-17T10:02:30.794686-05:00",
   "system": "v2",
   "title": "NQ RSI(2) pullback + overnight drift",
   "desc": "Only the sleeves whose model family passed the pre-registered 20-year test (research/PLAN.md, Addendum 1): QQQ overnight drift t=3.3, QQQ RSI(2) t=2.9, both positive in all four 5-year blocks since 2005.",
   "bars": {
-   "NQ": 13732,
-   "GC": 13763
+   "NQ": 13733,
+   "GC": 13764
   },
   "costs": "micro contracts (MNQ $2/pt, MGC $10/pt); $0.85/side commission; 1 tick slippage per market fill; stop-before-target on ambiguous bars; gap-through stops fill at the open"
  },
@@ -23839,8 +23839,8 @@
  "open": [],
  "paper": {
   "go_live": "2026-12-17T08:00:00-05:00",
-  "updated": "2026-12-17T09:56:45.932446-05:00",
-  "last_bar": "2026-12-17T08:00:00-05:00",
+  "updated": "2026-12-17T10:02:30.679719-05:00",
+  "last_bar": "2026-12-17T09:00:00-05:00",
   "realized": 0.0,
   "unrealized": 0,
   "equity": 0.0,
@@ -23852,16 +23852,18 @@
   "curve": {
    "t": [
     "2026-12-17T07:00:00-05:00",
-    "2026-12-17T08:00:00-05:00"
+    "2026-12-17T08:00:00-05:00",
+    "2026-12-17T09:00:00-05:00"
    ],
    "equity": [
+    0.0,
     0.0,
     0.0
    ]
   },
   "prices": {
-   "NQ": 26975.5,
-   "GC": 3695.199951
+   "NQ": 27257.0,
+   "GC": 3691.0
   },
   "system": "v2"
  },
