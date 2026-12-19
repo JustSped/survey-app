@@ -1,0 +1,4 @@
+model,sleeve,symbol,side,qty,entry_time,entry,stop,target,exit_time,exit,reason,risk_usd,pnl,costs,r,bars
+M5,GC opening-range breakout,MGC,-1,2,2026-12-17 10:00:00-05:00,3686.5001,3700.2501,3659.0001,2026-12-17 12:00:00-05:00,3700.4501,stop,280.4,-282.4,9.4,-1.0071,2
+M5,GC opening-range breakout,MGC,-1,2,2026-12-18 10:00:00-05:00,3650.7,3663.3,3625.5001,2026-12-18 11:00:00-05:00,3663.5,stop,257.4,-259.4,9.4,-1.0078,1
+M1,NQ opening-range breakout,MNQ,1,1,2026-12-18 11:00:00-05:00,27886.5,27753.375,28152.75,2026-12-18 15:00:00-05:00,28129.75,time,268.45,484.8,2.7,1.8059,5
