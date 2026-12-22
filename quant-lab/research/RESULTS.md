@@ -131,3 +131,6 @@ Fractional QQQ shares, no leverage, no shorting; daily bars 2005 → 2026; `rese
 * These are single daily-bar definitions of ours. They do not rule out other versions or intraday use.
 * Gamma exposure was not tested: no historical option open-interest data.
 * Live rule unchanged.
+
+**Operations note, 2026-12-21:** the two weekday tasks (15:44 and 17:23 ET) now run in the main session. The earlier
+versions started fresh sessions that could not push, so the $50 account's saved state (budget, halt flag) was not kept.
