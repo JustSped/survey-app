@@ -178,3 +178,28 @@ versions started fresh sessions that could not push, so the $50 account's saved 
   follows within 5 days 46% of the time against 26% usually. It tells you risk is up, not direction.
 * **Cost check on R** ($50 start, 2005-2026): final $142.65 at 2 bp per side, $127.73 at 5, $106.25 at 10, $73.50 at 20,
   $35.13 at 40. Break-even about 30 bp per side, so the edge has room over the 2 bp we assume.
+
+## 11. The "regime-switching bot" clip against our rules (PLAN Addendum 7), 2026-12-21
+`research/regime_test.py` → `research/regime.json`. QQQ, $50, 2 bp per side, data to 2026-12-16.
+
+| System | 2005-19 CAGR | max drop | 2020-26 CAGR | max drop | sized to R's risk: CAGR 05-19 / 20-26 | timing beats random shifts | verdict |
+|---|---|---|---|---|---|---|---|
+| **R (live rule)** | +4.2% | −13.3% | +6.5% | −11.0% | n/a | n/a | baseline |
+| SWITCH (the video) | +6.8% | −16.5% | +15.2% | −15.8% | +5.5% / +12.1% (80% invested) | 41% | **fail**: 3 of 4 marks |
+| MIX (theirs + ours) | +6.2% | −20.7% | +17.4% | −14.8% | +4.0% / +10.8% (62%) | 33% | fail |
+| SELFTUNE ("fixes itself") | +5.2% | −17.5% | +8.6% | −23.5% | +4.1% / +6.8% (76%) | 91% | fail |
+| HOLD (the market) | +11.8% | −53.6% | +17.1% | −35.6% | n/a | n/a | n/a |
+
+* **SWITCH is the closest any idea has come.** At equal risk it beat R in both periods. It failed because its choice of days
+  was no better than random shifts of the same positions: in 2005-19 its gain came from being invested 61% of the time
+  instead of 16%, not from telling good days from bad. Not adopted.
+* **SELFTUNE** changed settings 51 times in 242 months and its worst drop in 2020-26 was twice R's.
+* **"Refuse to trade unless it beats the market":** over 6 back-to-back periods R beat buy and hold on return 0 of 6, on
+  Sharpe 3 of 6, on max drop 6 of 6. By that rule the video's own bot (2 of 6) would not trade either. R is a
+  low-loss rule, not a market-beating one.
+* **Kill switch: ours stays at $40.** Neither stop fired on R in 2005-2026. In 10,000 resamples of R's trades, −15% from
+  the peak stopped a healthy account 22% of the time within 5 years (limit was 10%); $40 did so 2% of the time.
+* **Taken from the video:** the nightly review, as read-only `review.py` (halt, unconfirmed sale, missed order step, unsaved
+  records, a trade worse than the backtest's worst). It reports and never changes a rule.
+* Already in place before the video: paper first, a kill switch checked before every order, cash when QQQ is below its
+  200-day average. The video's CRASH label applied at the 2026-12-16 and 2026-12-21 closes, and the account was in cash.
