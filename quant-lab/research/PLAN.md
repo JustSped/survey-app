@@ -118,3 +118,42 @@ Data: daily QQQ and SPY, 2005-01-01 to 2026-12-16, 2 bp per side, $50, long only
 * Replacement: in 2005-2019 higher CAGR and smaller max drawdown than R; and it makes money in 2020-2026.
 * A pass earns a separate paper account, not a change to the live rule.
 * Caveat: this history has been used in earlier addenda, so even a pass is weak evidence until paper-traded.
+
+## Addendum 5: ideas from three YouTube lessons (written 2026-12-21, before any of these tests ran). RESEARCH ONLY.
+Sources, read as full transcripts: "Learn Every ICT Concept in 17 Minutes" (Pro Trading School), "Introduction to
+Quantitative Trading" (MemLabs), "The Only Orderflow Guide You'll Ever Need" (Fabervaale ENG). One fixed version each,
+no tuning. Where a video gives no number, ours is marked (ours). The live $50 rule stays frozen whatever happens.
+
+**Patterns** (long version; shorts mirror it). ATR = ATR(14). Stop distance is at least 0.5 ATR (ours); time stop 20 bars (ours).
+* **SWEEP** (ICT liquidity grab / power of three): support S = lowest low of bars t-22..t-3 (ours); the low of bars t-2..t
+  went below S; bar t is the first close back above S. Stop = low of t-2..t. Target = highest high of bars t-22..t-3.
+* **FVG** (fair value gap): low[k] > high[k-2], gap >= 0.25 ATR (ours), and close[k] above the highest high of bars
+  k-21..k-2 (break of structure). First bar within 20 (ours) to touch low[k]: enter if it closes above low[k], else void.
+  Stop = lower of gap bottom and that bar's low. Target = 2x stop (ours).
+* **OB** (order block): same gap and break; block = candle k-2. First bar within 20 to touch high[k-2]: enter if it
+  closes above high[k-2], else void. Stop = lower of low[k-2] and that bar's low. Target = 2x stop (ours).
+* **VALUE** (order flow: failed auction back into value): value area = 68% of the previous cash session's volume around the
+  busiest price, built from hourly bars with volume spread evenly over each bar's range (an approximation). In today's
+  cash session price trades below the value-area low, then an hourly bar closes back inside: buy, stop = session low so
+  far, target = value-area high, flat at the session end, one trade per day. Hourly only.
+* **AR1** (quant intro): regress QQQ's daily log return on the previous day's, refit daily on all past data (at least 250
+  days). Hold for the next day when the prediction is above 0.04% (the round-trip cost). Daily only.
+
+**Where.** (a) Daily QQQ, $50, long only, 2 bp per side, entry at the signal close, stop checked before target, gaps fill
+at the open; dev 2005-2019, check 2020-2026-12-16. (b) Hourly NQ and GC together, long and short, the existing engine (fill
+at next open, commissions, slippage), entries outside 16-20 ET, results in R, risk budget $3,000 so size never skips a
+trade; two halves of 2024-08 to 2026-12-16.
+
+**Pass rule (fixed).**
+* (a) 2005-2019: at least 40 trades, higher CAGR and smaller max drawdown than the live rule R, and mean return per trade
+  above the 99th percentile of 1,000 random runs (same number of trades on random days with the same stop and
+  target distances; for AR1 the same number of random days held). 2020-2026: makes money.
+* (b) at least 40 trades and positive mean R in both halves, and full-sample mean R above the 99th percentile of 1,000 runs with
+  the same signals but coin-flip direction.
+* A pass earns a separate paper account, not a change to the live rule.
+
+**Not testable here:** delta, absorption, exhaustion, big-trade filters and order-book pressure need tick or order-book
+data, which we do not have.
+
+**Also report (not a test):** the quant video's yardsticks for R itself: expected value per trade, average win and
+loss, Sharpe ratio, and a bootstrap 95% range for the mean trade.
