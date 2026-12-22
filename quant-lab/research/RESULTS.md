@@ -165,3 +165,16 @@ versions started fresh sessions that could not push, so the $50 account's saved 
 * Our definitions, one version each. Tick-based order flow (delta, absorption) was not testable.
 * **The live rule by the quant video's yardsticks** (2005-2026, 184 trades): expected value +0.59% per trade
   (bootstrap 95% range +0.28% to +0.88%), 72% winners, average win +1.58%, average loss −1.98%, worst trade −10.5%, Sharpe 0.57.
+
+## 10. Quarterly theory, Hawkes, and a cost check (PLAN Addendum 6), 2026-12-21. Research only
+`research/quarters_test.py` → `research/quarters.json`. Data to 2026-12-16.
+
+* **CLOCK: contradicted.** "Q1 expands → Q2 chops" needs a negative link; it is strongly positive: rank correlation
+  NQ +0.49, GC +0.37, ES +0.53, positive in both halves of all three (1,133 pooled NQ+GC days, p far below 0.01, wrong sign).
+  After a big Q1, NQ's Q2 was about 1.3x its usual size; after a small Q1, 0.8x. Quiet follows quiet, wild follows wild.
+* **QSMT: fail.** 686 trades, mean −0.16 R (halves −0.08, −0.24); coin-flip direction −0.11 R; beats 14% of coin flips.
+* **HAWKES filter: fail.** Mean trade +0.49% against R's +0.50% in 2005-19 (beats 22% of random filters), +0.69% against
+  +0.81% in 2020-26, and CAGR falls from 4.9% to 2.7%. The underlying effect is real: after a big day, another
+  follows within 5 days 46% of the time against 26% usually. It tells you risk is up, not direction.
+* **Cost check on R** ($50 start, 2005-2026): final $142.65 at 2 bp per side, $127.73 at 5, $106.25 at 10, $73.50 at 20,
+  $35.13 at 40. Break-even about 30 bp per side, so the edge has room over the 2 bp we assume.

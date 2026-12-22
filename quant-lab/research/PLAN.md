@@ -185,3 +185,35 @@ result at 2, 5, 10, 20 and 40 bp per side, and the break-even cost. Reported, no
 
 **Count of ideas:** with Addenda 4 and 5 this makes 13 ideas tested against the same history, so one could reach the
 99th percentile by luck about 1 time in 8. A lone pass must be read with that in mind.
+
+## Addendum 7: a "regime-switching trading agent" clip against our own rules (written 2026-12-21, before these tests ran)
+Source: a 39 s clip (@nicksaraev.daily; on-screen text only, audio not heard) promoting a prompt that builds a bot. We have
+not seen the prompt. Its claims: detect CALM / RANGING / VOLATILE / CRASH and switch strategy; stop at −15%; check a kill
+switch before every order; walk-forward backtest in 6 folds and refuse to trade unless it beats the market; nightly
+review that "fixes itself"; paper first. The user asked to combine its rules with ours and cross-check both.
+
+**Regimes** at each QQQ close (all thresholds ours, one fixed version). vol = 20-day standard deviation of returns; high vol =
+in the top 20% of the previous 252 days.
+CRASH: close < SMA200 and high vol. VOLATILE: close >= SMA200 and high vol. CALM: not high vol and close > SMA50 > SMA200. RANGING: the rest.
+
+**Systems** (QQQ, $50, long or cash, 2 bp per side, a day's position is set at the prior close):
+* **R**: the live rule. **HOLD**: buy and hold ("the market").
+* **SWITCH** (the video): CALM = hold; RANGING = R's position; VOLATILE = breakout (in above the prior 20-day high, out below the
+  prior 10-day low); CRASH = cash (this account cannot short or hedge).
+* **MIX** (theirs + ours): CALM = hold; every other regime = R's position (R never buys below SMA200).
+* **SELFTUNE** (the "fixes itself" claim): on the first trading day of each month re-pick R's settings from 48 combinations (entry RSI
+  5/10/15/20, exit 60/70/80, trend 100/150/200/250 days) by highest return over the previous 504 days; ties keep R's own.
+
+**Pass rule: better than R at equal risk.** Scale the system down (keep part in cash, fixed fraction f <= 1) so its 2005-2019 max drop
+equals R's. Pass if, at that f, its CAGR beats R's in 2005-2019 AND in 2020-2026, its 2020-2026 max drop is no more than 2 points worse
+than R's, and in 2005-2019 its mean return per invested day is above the 95th percentile of 1,000 random circular shifts of its own positions.
+A pass earns a separate paper account; it does not replace the live rule.
+
+**The video's own gate**, applied to every system including R: 6 equal back-to-back periods of 2005-2026; report how many beat HOLD on
+total return, on Sharpe ratio and on max drop.
+
+**Kill switch.** Compare ours (stop at $40, −20% from the start) with −15% from the account's highest value. Report whether each would
+have fired on R in 2005-2026, and the chance of a false stop within 5 years (10,000 resamples of R's trades).
+Decision rule: adopt −15% from the peak if it never fired on R in the backtest and its 5-year false-stop chance is
+under 10%. This is an operating safeguard, not a signal change; it can only stop trading earlier, and it is decided before
+the account's first QQQ trade.
