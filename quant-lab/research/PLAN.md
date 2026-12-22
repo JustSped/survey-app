@@ -217,3 +217,13 @@ have fired on R in 2005-2026, and the chance of a false stop within 5 years (10,
 Decision rule: adopt −15% from the peak if it never fired on R in the backtest and its 5-year false-stop chance is
 under 10%. This is an operating safeguard, not a signal change; it can only stop trading earlier, and it is decided before
 the account's first QQQ trade.
+
+## Addendum 8: SWITCH on the watch list (written 2026-12-21, before its first day)
+SWITCH failed Addendum 7. The user asked to follow it anyway as a separate pretend account. New data is the fairest test, so
+this is a watch, not an adoption.
+* Account `switch50`: $50, QQQ, simulated in this repository only. No Alpaca orders; `switch50.py` has no order code.
+* Rules: exactly SWITCH from Addendum 7 (`research/regime_test.py`), whole account in or out, 2 bp per side. FROZEN.
+* Live from the close of 2026-12-22, starting in cash. Its position each day is what the rule says at that close.
+* **When it is judged:** not before 2027-12-22, and then only as evidence. It is compared with cash50 over the same dates, both as it
+  ran and scaled to 80% invested (the equal-risk size from Addendum 7). About one year of data cannot prove an edge.
+* It can replace the live rule only by the user's decision, after a new pre-registered test. Good months do not count as a pass.
