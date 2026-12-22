@@ -157,3 +157,31 @@ data, which we do not have.
 
 **Also report (not a test):** the quant video's yardsticks for R itself: expected value per trade, average win and
 loss, Sharpe ratio, and a bootstrap 95% range for the mean trade.
+
+## Addendum 6: "quarterly theory" clip and three paper pages (written 2026-12-21, before any of these tests ran). RESEARCH ONLY.
+Sources: a 25 s clip (@apollommxm; on-screen text only, audio not heard) and an image showing one page each of: SPDE models for limit
+order book dynamics, an introduction to the Hawkes process, and Daniels et al. 2003 (Phys. Rev. Lett. 90). One fixed
+version each, no tuning. (ours) marks our own choices. Data end 2026-12-16. The live $50 rule stays frozen.
+
+**Quarterly theory** (day from 18:00 ET: Q1 18-24, Q2 0-6, Q3 6-12, Q4 12-17), hourly NQ, GC and ES since 2024-08.
+* **CLOCK** ("Q1 expands -> Q2 chops; Q1 chops -> Q2 expands"): each quarter's high-low range divided by the median range of the
+  same quarter over the previous 20 days (ours). The claim needs a NEGATIVE rank correlation between Q1 and Q2 of the
+  same day. Supported if it is negative in both halves for both NQ and GC and the pooled full-sample p < 0.01.
+* **QSMT** ("one takes the low, one doesn't, price turns from there"), traded on NQ against ES: in a quarter, exactly one of NQ and
+  ES has traded below its previous quarter's low so far, and NQ's hourly close is above NQ's previous-quarter low.
+  Buy NQ at the first such bar of the quarter; shorts mirror it. Stop = NQ's low of the quarter so far (at least 0.5 ATR), target 2x stop,
+  time stop 20 bars, entries outside 16-20 ET (ours). Same engine and pass rule as Addendum 5(b).
+
+**Hawkes process** (events make more events likely, then the effect fades):
+* **HAWKES** filter on the live rule R: an event is a daily QQQ move larger than 2x its trailing 60-day standard deviation (prior days);
+  excitation = sum over past events, today included, of exp(-age x ln2/5), a 5-day half-life. Take R's buy only if excitation < 0.5 (ours).
+  Pass rule: the filter rule of Addendum 4.
+* Also report whether big moves really cluster (chance of another within 5 days after one, against the usual chance).
+
+**Daniels et al.** is about where spreads and price impact come from, not when to trade. We use it as a prompt for a cost check on R:
+result at 2, 5, 10, 20 and 40 bp per side, and the break-even cost. Reported, not a pass/fail test.
+
+**SPDE order-book model:** needs full order-book data, not testable here.
+
+**Count of ideas:** with Addenda 4 and 5 this makes 13 ideas tested against the same history, so one could reach the
+99th percentile by luck about 1 time in 8. A lone pass must be read with that in mind.

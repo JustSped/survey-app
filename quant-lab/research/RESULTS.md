@@ -134,3 +134,34 @@ Fractional QQQ shares, no leverage, no shorting; daily bars 2005 → 2026; `rese
 
 **Operations note, 2026-12-21:** the two weekday tasks (15:44 and 17:23 ET) now run in the main session. The earlier
 versions started fresh sessions that could not push, so the $50 account's saved state (budget, halt flag) was not kept.
+
+## 9. Ideas from three YouTube lessons (PLAN Addendum 5), 2026-12-21. Research only
+`research/lessons_test.py` → `research/lessons.json`. Data to 2026-12-16. None passes.
+
+**(a) Daily QQQ, $50, long only, 2 bp per side**
+
+| Rule | 2005-19 trades | mean/trade | CAGR | max drop | beats random | 2020-26 trades | mean/trade | CAGR | max drop |
+|---|---|---|---|---|---|---|---|---|---|
+| **R (live rule)** | 128 | +0.50% | +4.2% | −13.3% | n/a | 56 | +0.81% | +6.5% | −11.0% |
+| SWEEP | 137 | −0.22% | −2.8% | −57.9% | 1% | 68 | −0.21% | −3.2% | −33.6% |
+| FVG | 91 | +0.21% | +1.1% | −10.5% | 60% | 51 | +0.02% | −0.1% | −14.5% |
+| OB | 67 | −0.16% | −0.8% | −17.4% | 10% | 38 | +0.31% | +1.4% | −15.2% |
+| AR1 | 723 | +0.08% | +3.2% | −32.0% | 76% | 452 | +0.30% | +20.0% | −16.6% |
+
+**(b) Hourly NQ + GC, long and short, R units** (halves split 2025-10-12)
+
+| Rule | trades | mean R | first half | second half | beats coin flip | verdict |
+|---|---|---|---|---|---|---|
+| SWEEP | 1,869 | −0.13 | −0.15 | −0.11 | 1% | fail |
+| FVG | 416 | +0.07 | +0.02 | +0.12 | 95% | fail (99% needed) |
+| OB | 320 | −0.03 | −0.04 | −0.02 | 28% | fail |
+| VALUE | 531 | −0.10 | −0.06 | −0.14 | 11% | fail |
+
+* SWEEP, the core "smart money" idea, did worse than random entries on both data sets.
+* FVG was the only pattern positive in both hourly halves; it missed the bar we set.
+* AR1 failed on 2005-19 (lower CAGR, drop more than twice R's). Its 2020-26 gain was checked for look-ahead and is
+  real, but 2020 alone made +86%; without its 10 best days it falls to 11%/yr, and buy & hold made 17%/yr
+  (max drop −35.6%). That look was made after the result, so it is a description, not evidence.
+* Our definitions, one version each. Tick-based order flow (delta, absorption) was not testable.
+* **The live rule by the quant video's yardsticks** (2005-2026, 184 trades): expected value +0.59% per trade
+  (bootstrap 95% range +0.28% to +0.88%), 72% winners, average win +1.58%, average loss −1.98%, worst trade −10.5%, Sharpe 0.57.
