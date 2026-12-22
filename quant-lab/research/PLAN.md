@@ -90,3 +90,31 @@ this test is paper-traded until then.
 * Compare with QQQ-only R on the same metrics, same periods (dev 2005-2019, check 2020-2026).
 * **Adoption rule (fixed):** the multi-fund version is a candidate only if, in 2005-2019, it has a smaller max
   drawdown AND a higher CAGR than QQQ-only R, AND it makes money in 2020-2026. Even then it waits for the $50 record.
+
+## Addendum 4: ideas from a TikTok clip (written 2026-12-21, before any of these tests ran). RESEARCH ONLY.
+Source: a 14 s clip (@zyrotradezz) naming gamma exposure, SMT divergence, mean reversion, Fibonacci, Hurst
+exponent and Kalman filter, then one winning NQ trade. It gives no rules or track record, so the definitions
+below are ours: one fixed version each, no tuning. The live $50 rule stays frozen whatever happens here.
+
+Data: daily QQQ and SPY, 2005-01-01 to 2026-12-16, 2 bp per side, $50, long only. Baseline = live rule R.
+
+**Filters** (take R's buy only if the condition also holds at that close; R's exit unchanged):
+* **SMT**: exactly one of QQQ / SPY made a low today below its own prior 10-day low (they disagree).
+* **HURST**: 250-day Hurst exponent < 0.5 (slope of log std of k-day log-price changes on log k, k = 2..20).
+* **FIB**: close is inside the 0.618-0.786 retracement of the move from the 60-day-window swing low (the lowest
+  low before the high) to the 60-day high.
+
+**Replacements** (different entry/exit, still only when close > SMA200):
+* **ZSCORE**: buy when (close - SMA20) / SD20 < -2; sell when it is > 0.
+* **KALMAN**: local-level filter on log price, q/r = 0.01; buy when the innovation is < -2 of its own trailing
+  60-day std (prior days only); sell when close > the filtered level.
+
+**Not testable:** gamma exposure needs historical option open interest by strike, which we do not have.
+
+**Pass rule (fixed).**
+* Filter: in 2005-2019 at least 40 trades, smaller max drawdown than R, and mean return per trade above
+  the 99th percentile of 1,000 random filters that pass the same share of R's buy days (99% because several ideas
+  are tested at once); and in 2020-2026 a mean return per trade above R's.
+* Replacement: in 2005-2019 higher CAGR and smaller max drawdown than R; and it makes money in 2020-2026.
+* A pass earns a separate paper account, not a change to the live rule.
+* Caveat: this history has been used in earlier addenda, so even a pass is weak evidence until paper-traded.
