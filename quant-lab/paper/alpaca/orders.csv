@@ -1,0 +1,2 @@
+time_et,action,rsi2,above_sma200,price,notional,qty,order_id,status,budget,note
+2026-12-21T15:45:49-05:00,WAIT,85.1,False,676.22,,,,,50.0,restored from the scheduled run's log

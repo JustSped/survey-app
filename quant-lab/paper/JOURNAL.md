@@ -10,5 +10,13 @@ One line per account per daily update. Futures equity in $ and in R (equity / st
 | 2026-12-18 | cash50 | 0 | 0.00 | 0 (in cash) | 0.00 | $50.00 (+0.00) |
 | 2026-12-18 | alpaca | — | — | — | — | $50.00 (+0.00) · model $50.00 · OK |
 | 2026-12-18 | benchmark | — | — | SPY 0.04210 sh + BND 0.28199 sh | +0.59 | $50.59 (+1.18%) |
+| 2026-12-21 | v1 | 3 | -57.00 | 0 | 0.00 | -57.00 $ (-0.19 R, risk $300) |
+| 2026-12-21 | v2 | 0 | 0.00 | 0 | 0.00 | 0.00 $ (0.00 R, risk $300) |
+| 2026-12-21 | v2x | 2 | 81.30 | 1 | 47.30 | 128.60 $ (0.14 R, risk $900) |
+| 2026-12-21 | cash50 | 0 | 0.00 | 0 (in cash) | 0.00 | $50.00 (+0.00) |
+| 2026-12-21 | alpaca | — | — | — | — | $50.00 (+0.00) · model $50.00 · OK |
+| 2026-12-21 | benchmark | — | — | SPY 0.04210 sh + BND 0.28199 sh | +0.74 | $50.74 (+1.48%) |
 
 _2026-12-18 rows: computed by the scheduled run, whose push was refused; re-run and recorded 2026-12-19 from the main session (same numbers)._
+
+_2026-12-21 rows: scheduled run's push was refused again; re-run and recorded the same evening from the main session._

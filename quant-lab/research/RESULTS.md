@@ -111,3 +111,23 @@ Fractional QQQ shares, no leverage, no shorting; daily bars 2005 → 2026; `rese
 * Every fund except XLB made money with this rule over 2005-26, so the dip-buying pattern is broad, but
   splitting $50 four ways mostly multiplied trades and costs, not profit.
 * The "invested %" column in the JSON counts position-days across 4 slots, so it can exceed 100%.
+
+## 8. Ideas from a trading clip (PLAN Addendum 4), 2026-12-21. Research only
+`research/clip_ideas_test.py` → `research/clip_ideas.json`. $50, QQQ, 2 bp per side, data to 2026-12-16.
+
+| Rule | 2005-19 trades | mean/trade | CAGR | max drop | 2020-26 trades | mean/trade | CAGR | max drop | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| **R (live rule)** | 128 | +0.50% | +4.2% | −13.3% | 56 | +0.81% | +6.5% | −11.0% | baseline |
+| R + SMT (QQQ/SPY disagree) | 50 | +0.42% | +1.3% | −19.4% | 20 | +0.69% | +2.0% | −6.5% | fail |
+| R + Hurst < 0.5 | 112 | +0.46% | +3.3% | −13.3% | 51 | +0.75% | +5.4% | −11.0% | fail |
+| R + Fibonacci zone | 25 | +0.84% | +1.4% | −8.1% | 8 | +0.69% | +0.8% | −9.0% | fail |
+| Z-score −2 → 0 | 45 | +1.26% | +3.7% | −11.9% | 20 | +0.57% | +1.5% | −22.4% | fail |
+| Kalman innovation −2 | 28 | +1.76% | +3.3% | −10.1% | 12 | −0.53% | −1.1% | −23.5% | fail |
+
+* Against 1,000 random filters keeping the same share of buy days, SMT beat 13%, Hurst 14%, Fibonacci 69%
+  (99% needed). None picks better trades than chance.
+* Z-score and Kalman had more profit per trade and smaller drops in 2005-19, then got worse in 2020-26 with
+  drops about twice the live rule's: adopting them on the first period alone would have been a mistake.
+* These are single daily-bar definitions of ours. They do not rule out other versions or intraday use.
+* Gamma exposure was not tested: no historical option open-interest data.
+* Live rule unchanged.
