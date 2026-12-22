@@ -203,3 +203,19 @@ versions started fresh sessions that could not push, so the $50 account's saved 
   records, a trade worse than the backtest's worst). It reports and never changes a rule.
 * Already in place before the video: paper first, a kill switch checked before every order, cash when QQQ is below its
   200-day average. The video's CRASH label applied at the 2026-12-16 and 2026-12-21 closes, and the account was in cash.
+
+## 12. The midterm-election claim (PLAN Addendum 9), 2026-12-21. Description only
+`research/midterm_check.py` → `research/midterm.json`. S&P 500 price only, 1950 to 2026-12-21.
+
+| | cases | higher after 252 days | mean | median worst dip | deepest dip |
+|---|---|---|---|---|---|
+| after midterms | 19 | 100% | +14.6% | −2.1% | −16.4% (2018) |
+| all other start days | 19,094 (overlapping) | 75% | +9.4% | −5.3% | −52.6% |
+
+* **The claim is true.** Both halves agree (1950-1986: 10 of 10; 1990-2022: 9 of 9). Random start days, one per 4-year
+  block, are all positive about 0.2% of the time, but that overstates the evidence: the pattern was picked after seeing the history.
+* 3 of the 19 fell 13% or more below the starting price on the way (1974, 2002, 2018).
+* 2026 so far: 32 sessions, −4.4%, and −10.3% at the lowest close, deeper than 16 of the 19 past cases.
+* QQQ held for those 12 months, 5 cases: +16.2%, +7.4%, +13.2%, +14.6%, +43.7%; the live rule over the same dates: +2.5%, −3.1%,
+  +5.0%, +3.8%, −1.0%.
+* Live rule unchanged, as fixed in advance.
