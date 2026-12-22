@@ -227,3 +227,14 @@ this is a watch, not an adoption.
 * **When it is judged:** not before 2027-12-22, and then only as evidence. It is compared with cash50 over the same dates, both as it
   ran and scaled to 80% invested (the equal-risk size from Addendum 7). About one year of data cannot prove an edge.
 * It can replace the live rule only by the user's decision, after a new pre-registered test. Good months do not count as a pass.
+
+## Addendum 9: the midterm-election claim (written 2026-12-21, before the numbers were run). DESCRIPTION ONLY.
+Source: an 18 s montage (@stoicresearch; on-screen text only, audio not heard). It gives no trading rule. Its one checkable claim:
+the S&P 500 was higher 12 months after every US midterm election since 1950.
+* Data: S&P 500 daily closes, price only. Start = first close after election day (first Tuesday after the first Monday of November,
+  1950-2022 every 4 years, 19 cases); end = 252 trading days later.
+* Report: share positive, mean, worst fall below the starting price on the way, against every other 12-month window; how often
+  19 windows, one drawn at random from each 4-year block, are all positive; the same for 1950-1986 and 1990-2022.
+* On QQQ since 2004 (5 cases only): holding for those 12 months against the live rule over the same dates.
+* **No result here can change the live rule.** 19 cases is too few, and only 5 fall inside our QQQ data. The claim was also picked
+  by its author after seeing the history.
